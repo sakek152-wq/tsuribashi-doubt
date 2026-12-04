@@ -33,12 +33,15 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .pill{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 12px;border-radius:999px;background:var(--card);font-size:14px;font-weight:800}
 .pill[hidden]{display:none}.pill b{font-family:"Dela Gothic One",sans-serif;font-weight:400;letter-spacing:.08em;font-size:16px}
 .icon{width:40px;height:40px;border-radius:50%;background:var(--card);font-weight:800;font-size:18px}
-.chips{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}
+.chips{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}
+.chip .cups{flex:none}
 .chip{position:relative;display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:14px;background:var(--card);border:2px solid transparent;transition:border-color .2s,transform .2s,opacity .2s;opacity:.72}
 .chip.now{border-color:var(--c);transform:translateY(-2px);box-shadow:0 6px 18px #0006;opacity:1}
 .chip .dot{flex:none;width:16px;height:16px;border-radius:50%;background:var(--c)}
+.chip .left{flex:none;display:inline-flex;align-items:center;gap:4px;margin-right:auto;padding:1px 7px;border-radius:999px;background:#0004;font-size:12px;font-weight:800;white-space:nowrap}
+.chip .left i{width:8px;height:10px;border-radius:50% 50% 38% 38%;background:var(--c)}
 .chip.me .dot{box-shadow:0 0 0 3px var(--card),0 0 0 5px #fff}
-.chip .nm{flex:1;font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip .nm{flex:0 1 auto;font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cups{display:inline-flex;gap:2px}.cups i{width:9px;height:9px;border-radius:50%;border:2px solid var(--c)}.cups i.f{background:var(--c)}
 .bubble{position:absolute;top:-14px;right:8px;background:var(--ink);color:#111;font:400 18px/1 "Dela Gothic One",sans-serif;padding:5px 10px;border-radius:12px 12px 12px 2px;box-shadow:0 4px 0 #0005;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
 @keyframes pop{from{transform:scale(.2)}}
@@ -332,10 +335,10 @@ function syncStage(){
 function renderChips(){
   const ps=G?.players||[];
   $('#chips').innerHTML=ps.map((p,i)=>{
-    const pts=p.pod.reduce((a,b)=>a+b,0),now=G.phase!=='over'&&i===G.turn&&G.phase!=='lobby';
+    const left=p.res+(p.pos!=null?1:0),pts=p.pod.reduce((a,b)=>a+b,0),now=G.phase!=='over'&&i===G.turn&&G.phase!=='lobby';
     const cups=[0,1,2].map(k=>`<i class="${k<p.pod.length?'f':''}"></i>`).join('');
     const bub=now&&G.phase==='announced'?`<span class="bubble">「${G.n}」</span>`:'';
-    return `<li class="chip${now?' now':''}${p.uid===uid?' me':''}" style="--c:${COLORS[p.col]}" title="${pts}点・控え${p.res}"><span class="dot"></span><span class="nm">${esc(p.name)}</span><span class="cups">${cups}</span>${bub}</li>`}).join('');
+    return `<li class="chip${now?' now':''}${p.uid===uid?' me':''}" style="--c:${COLORS[p.col]}" title="${pts}点・控え${p.res}"><span class="dot"></span><span class="nm">${esc(p.name)}</span><span class="left" title="残りの駒（橋の上の駒もふくむ）"><i></i>${left}</span><span class="cups">${cups}</span>${bub}</li>`}).join('');
 }
 
 /* ---------- 操作台 ---------- */
