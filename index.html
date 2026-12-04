@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>つり橋ダウト</title>
+<meta name="description" content="サイコロの目は自分にしか見えない。ウソで進んで、ウソを見破るハッタリすごろく。友だちとオンライン対戦、CPU戦も。">
+<meta property="og:title" content="つり橋ダウト">
+<meta property="og:description" content="ウソで進んで、ウソを見破れ。友だちと合言葉で遊べるハッタリすごろく。">
+<meta name="theme-color" content="#0f2b2a">
+<script src="firebase-config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 友だちとワイワイやる心理戦。夕暮れの渓谷で、ウソとダウトが飛び交う
+   IDEA: 底の見えない谷にかかる木のつり橋。ウソがばれた駒は谷へ落ちる
+   PICTURE: 縦長のつり橋盤そのもの（下がスタート、上が表彰台）、自分の色の道に光る印
+   COLOUR and TYPE: 渓谷の深緑 / 板の木色 / 朱のアクセント。Dela Gothic One + M PLUS Rounded 1c
+   LAYOUT: 1画面固定。上にプレイヤー帯、中央に盤、下（広い画面は右）に操作台 */
+:root{color-scheme:dark;--bg:#0f2b2a;--card:#173b39;--line:#2b5653;--ink:#f4ecda;--mute:#a7bab0;--wood:#c08a50;--wood2:#7d5229;--rope:#dcc49c;--acc:#ff6b3d;--ok:#7fe0b4}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "M PLUS Rounded 1c",system-ui,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.disp,h2{font-family:"Dela Gothic One",system-ui,sans-serif;font-weight:400;line-height:1.05;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.app{height:100dvh;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:8px;padding:max(env(safe-area-inset-top),8px) max(env(safe-area-inset-right),10px) max(env(safe-area-inset-bottom),10px) max(env(safe-area-inset-left),10px);max-width:1100px;margin:0 auto}
+.top{display:flex;align-items:center;gap:8px}
+.brand{font-size:22px;margin-right:auto}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 12px;border-radius:999px;background:var(--card);font-size:14px;font-weight:800}
+.pill[hidden]{display:none}.pill b{font-family:"Dela Gothic One",sans-serif;font-weight:400;letter-spacing:.08em;font-size:16px}
+.icon{width:40px;height:40px;border-radius:50%;background:var(--card);font-weight:800;font-size:18px}
+.chips{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}
+.chip{position:relative;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 8px;padding:6px 10px;border-radius:14px;background:var(--card);border:2px solid transparent;transition:border-color .2s,transform .2s}
+.chip.now{border-color:var(--c);transform:translateY(-2px);box-shadow:0 6px 18px #0006}
+.chip .dot{width:18px;height:18px;border-radius:50%;background:var(--c);grid-row:span 2;box-shadow:inset -3px -3px 0 #0004}
+.chip .nm{font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip .you{font-size:11px;background:var(--ink);color:#111;border-radius:6px;padding:0 5px;margin-left:4px}
+.chip .sub{font-size:12px;color:var(--mute);display:flex;gap:6px;align-items:center;white-space:nowrap}
+.chip .pts{font:400 18px "Dela Gothic One",sans-serif;grid-row:span 2}
+.cups{display:inline-flex;gap:2px}.cups i{width:9px;height:9px;border-radius:50%;border:2px solid var(--c)}.cups i.f{background:var(--c)}
+.bubble{position:absolute;top:-14px;right:8px;background:var(--ink);color:#111;font:400 18px/1 "Dela Gothic One",sans-serif;padding:5px 10px;border-radius:12px 12px 12px 2px;box-shadow:0 4px 0 #0005;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.2)}}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:10px;min-height:0}
+@media(max-width:760px){.main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.brand{font-size:19px}}
+</style>
+<div class="app">
+  <header class="top">
+    <div class="brand disp">つり橋ダウト</div>
+    <span class="pill" id="roomPill" hidden><span id="roomLbl">合言葉</span> <b id="roomCode"></b></span>
+    <button class="icon" id="helpBtn" aria-label="ルールを見る">?</button>
+  </header>
+  <ul class="chips" id="chips"></ul>
+
+<style>
+.board{position:relative;min-height:0;border-radius:20px;overflow:hidden;
+ background:radial-gradient(ellipse 60% 45% at 50% 55%,#010606 0%,#05191a 45%,transparent 75%),linear-gradient(90deg,#1d4a45,#0b2223 35%,#0b2223 65%,#1d4a45);box-shadow:inset 0 0 60px #000a}
+.fog{position:absolute;inset:30% -20%;background:radial-gradient(ellipse at center,#9fd3c722,transparent 60%);animation:fog 9s ease-in-out infinite alternate;pointer-events:none}
+@keyframes fog{to{transform:translateX(12%)}}
+.ledge{position:absolute;left:0;right:0;display:flex;align-items:center;gap:8px;padding:0 10px;background:linear-gradient(#5a6b5e,#36443b);font-size:12px;font-weight:800;color:#e8efe2;z-index:1}
+.ledge.top{box-shadow:0 5px 0 #1e2a23}
+.slots{display:flex;gap:3px;margin-left:auto}
+.slot{width:clamp(14px,3.4vw,20px);aspect-ratio:1;border-radius:5px;background:#0003;display:grid;place-items:center;font-size:10px;color:#fff9}
+.slot.f{color:#111;font-weight:800}
+.rope{position:absolute;width:3px;background:var(--rope);z-index:1}
+.plank{position:absolute;left:18%;right:18%;border-radius:4px;background:linear-gradient(var(--wood),var(--wood2));box-shadow:0 4px 0 #2b1a0b,inset 0 2px 0 #ffffff33;z-index:1}
+.num{position:absolute;left:6%;transform:translateY(-50%);font-size:12px;color:var(--mute);z-index:1}
+.lanes{position:absolute;left:18%;right:18%;top:0;bottom:0;z-index:3}
+.lane{position:absolute;top:0;bottom:0;background:var(--c);opacity:.07}
+.lane.mine{opacity:.16}
+.pawn{position:absolute;width:26px;height:30px;transform:translate(-50%,-62%);border-radius:50% 50% 38% 38%;background:var(--c);
+ box-shadow:inset -4px -5px 0 #0005,inset 3px 3px 0 #fff6,0 3px 0 #0007;transition:top .55s cubic-bezier(.3,1.35,.5,1),transform .85s ease-in,opacity .85s ease-in}
+.pawn::after{content:"";position:absolute;left:50%;top:7px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#fff6}
+.pawn.mine{outline:3px solid #fff;outline-offset:2px}
+.pawn.fall{transform:translate(-50%,-62%) rotate(320deg) scale(.08);opacity:0}
+.pawn[hidden]{display:none}
+.ghost{position:absolute;width:34px;height:34px;transform:translate(-50%,-50%);border-radius:50%;border:3px dashed var(--c);display:grid;place-items:center;font:400 13px "Dela Gothic One",sans-serif;color:var(--ink);background:#0006;animation:pulse 1s ease-in-out infinite alternate;z-index:2}
+@keyframes pulse{to{transform:translate(-50%,-50%) scale(1.15)}}
+.toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;width:min(86%,320px);background:#0b1d1ef2;border:3px solid var(--tc,var(--ink));border-radius:20px;padding:16px;text-align:center;box-shadow:0 18px 50px #000c;animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
+.toast[hidden]{display:none}
+.toast .big{font:400 clamp(34px,8vw,48px)/1 "Dela Gothic One",sans-serif;color:var(--tc)}
+.toast .line{margin-top:8px;font-weight:800}
+.toast .ver{margin-top:6px;font-size:12px;color:var(--ok)}
+.toast .mini{display:inline-grid;vertical-align:middle;margin:0 4px}
+</style>
+<main class="main">
+  <div class="board" id="board" aria-label="つり橋の盤面"></div>
+
+<style>
+.dock{display:grid;gap:10px;align-content:start;background:var(--card);border-radius:20px;padding:12px}
+.status{display:flex;align-items:center;gap:12px}
+.box{position:relative;width:72px;height:72px;flex:none;border-radius:16px;background:linear-gradient(#2a2a2a,#0b0b0b);box-shadow:0 5px 0 #000,inset 0 2px 0 #fff2;display:grid;place-items:center}
+.box.shake{animation:shk .55s}.box.idle{animation:shk 1.4s infinite}
+@keyframes shk{20%{transform:rotate(-12deg) translateX(-5px)}45%{transform:rotate(10deg) translateX(5px)}70%{transform:rotate(-7deg)}100%{transform:none}}
+.lid{font:400 30px "Dela Gothic One",sans-serif;color:#fff5}
+.die{width:50px;height:50px;border-radius:10px;background:#fbf6ea;padding:6px;display:grid;grid-template-columns:repeat(3,1fr);gap:1px}
+.die span.p{border-radius:50%;background:#1b1b1b;margin:2px}
+.die.xx{grid-template-columns:1fr;place-items:center}
+.die .x{font:400 30px "Dela Gothic One",sans-serif;color:var(--acc)}
+.die.sm{width:30px;height:30px;padding:3px;border-radius:6px}.die.sm span.p{margin:1px}.die.sm .x{font-size:18px}
+.msg{flex:1}
+.msg .h{font-weight:800;font-size:17px;line-height:1.3}
+.msg .s{font-size:13px;color:var(--mute)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:8px}
+.btn{position:relative;overflow:hidden;min-height:54px;border-radius:14px;background:#244e4b;font-weight:800;font-size:18px;box-shadow:0 4px 0 #0c2120;transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #0c2120}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.hot{background:var(--acc);color:#1c0b04;box-shadow:0 4px 0 #8a2d10}
+.btn.wood{background:var(--wood);color:#2a1606;box-shadow:0 4px 0 var(--wood2)}
+.btn .tag{display:block;font-size:11px;font-weight:800;opacity:.8;line-height:1}
+.btn .bar{position:absolute;left:0;bottom:0;height:5px;background:#0006}
+.cdtxt{font:400 22px "Dela Gothic One",sans-serif}
+.waits{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.waits b{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;background:#0004;color:var(--ink);animation:think 1.2s ease-in-out infinite alternate}
+.waits b i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+@keyframes think{to{opacity:.5}}
+.note{font-size:12px;color:var(--mute);margin:0}
+.skip{font-size:13px;color:var(--mute);text-decoration:underline;min-height:36px;justify-self:start}
+</style>
+  <section class="dock" id="dock" aria-live="polite"></section>
+</main>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:#020b0be6}
+.ov[hidden]{display:none}
+.card{width:min(420px,100%);max-height:100%;overflow:auto;background:var(--card);border-radius:22px;padding:22px;display:grid;gap:12px;box-shadow:0 20px 60px #000a}
+.card h2{font-size:30px}
+.card p{margin:0;color:var(--mute);font-size:14px}
+.field{display:grid;gap:4px;font-size:13px;font-weight:800;color:var(--mute)}
+.inp{min-height:50px;border-radius:12px;border:2px solid var(--line);background:#0b2221;padding:0 12px;font-size:17px}
+.code-inp{text-transform:uppercase;letter-spacing:.3em;font-family:"Dela Gothic One",sans-serif;text-align:center}
+.join{display:grid;grid-template-columns:1fr auto;gap:8px}
+.or{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:12px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.err{color:#ff9d80;font-size:13px;min-height:1em;margin:0}
+.bigcode{font:400 52px/1 "Dela Gothic One",sans-serif;letter-spacing:.12em;text-align:center;background:#0b2221;border-radius:16px;padding:14px}
+.seats{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.seats li{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:#0003;font-weight:800}
+.seats li i{width:16px;height:16px;border-radius:50%;background:var(--c)}
+.seats li.empty{color:var(--mute);font-weight:500;border:2px dashed var(--line);background:none}
+.rules{margin:0;padding-left:1.2em;color:var(--mute);font-size:14px;display:grid;gap:6px}.rules b{color:var(--ink)}
+</style>
+<div class="ov" id="lobby"><div class="card" id="lobbyCard"><h2>つり橋ダウト</h2><p>読み込み中…</p></div></div>
+<div class="ov" id="help" hidden><div class="card">
+  <h2>ルール</h2>
+  <ol class="rules">
+    <li>各自<b>7個</b>の駒を、1個ずつ<b>10枚</b>の板の橋に渡らせる。渡りきった駒は表彰台へ（着いた順に1点、2点…）。</li>
+    <li>手番の人は箱をふって、サイコロを<b>自分だけ</b>見る。目は1〜4か<b>✕</b>。</li>
+    <li>「1〜4」のどれかを宣言。ウソでもOK。✕ならウソをつくしかない。</li>
+    <li>ほかの人は全員「信じる」か「ダウト！」を選ぶ（時間制限なし、ダウトは早い者勝ち）。全員が信じたら宣言どおり進む。</li>
+    <li>ダウトされたら箱を開ける。<b>ウソ</b>→ウソつきの駒が谷へ落ち、ダウトした人が進む。<b>本当</b>→ダウトした人の駒が落ち、宣言した人が進む。</li>
+    <li>駒を使い切っても、表彰台の駒を賭けてダウトできる（外れると1個失う）。</li>
+    <li><b>表彰台に3個</b>で即勝利。表彰台が埋まるか橋に駒がなくなったら、点数の多い人の勝ち。</li>
+  </ol>
+  <p>サイコロの目は宣言の前に暗号で封印されるので、あとから書き換えはできない。</p>
+  <button class="btn wood" id="helpClose">閉じる</button>
+</div></div>
+
+<script>
+{
+const N=10,PODIUM=10,PAWNS=7,FORCE_MS=30000,RESULT_MS=3600,STALL_MS=120000;
+const COLORS=['#ff6b3d','#4aa8ff','#ffd23c','#86dc6e'];
+const FACES=[1,2,3,4,0,0],PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8]};
+const R=N+2,H=100/R;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
+const mkSalt=()=>Array.from({length:12},()=>'abcdefghijkmnpqrstuvwxyz23456789'[rnd(32)]).join('');
+function seal(s){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(4294967296*(2097151&h2)+(h1>>>0)).toString(36)}
+const clone=o=>JSON.parse(JSON.stringify(o));
+const dieHTML=(f,sm)=>`<div class="die${f?'':' xx'}${sm?' sm':''}">${f?Array.from({length:9},(_,i)=>`<span class="${PIPS[f].includes(i)?'p':''}"></span>`).join(''):'<b class="x">✕</b>'}</div>`;
+
+let db=null,uid=null,code=null,G=null,gref=null,unG=null,unS=null,seats=[],canWrite=true;
+let solo=false,soloN=3,cpuRolls={},cpuPlanned=-1,cpuThought=-1;
+let myRoll=null,trusted=-1,doubted=-1,armed=-1,closing=-1,nextArmed=-1,restoreTried=-1,boardKey='',prev={},pawnEl={},shownResult=-1,busy=false;
+
+const board=$('#board'),dock=$('#dock');
+
+/* ---------- 盤面 ---------- */
+function buildBoard(ps){
+  let s='<div class="fog"></div>';
+  s+=`<div class="ledge top" style="top:0;height:${H}%"><span>表彰台</span><div class="slots" id="slots"></div></div>`;
+  s+=`<div class="ledge" style="top:${(R-1)*H}%;height:${H}%"><span>スタート</span></div>`;
+  s+=`<div class="rope" style="left:17%;top:${H}%;bottom:${H}%"></div><div class="rope" style="right:17%;top:${H}%;bottom:${H}%"></div>`;
+  for(let k=1;k<=N;k++){const t=(R-1-k)*H;s+=`<div class="plank" style="top:${t+H*.18}%;height:${H*.64}%;transform:rotate(${(k%3-1)*.7}deg)"></div><span class="num" style="top:${t+H/2}%">${k}</span>`}
+  const L=Math.max(ps.length,1);
+  s+='<div class="lanes" id="lanes">'+ps.map((p,i)=>`<div class="lane${p.uid===uid?' mine':''}" style="--c:${COLORS[p.col]};left:${i/L*100}%;width:${100/L}%"></div>`).join('')+'</div>';
+  s+='<div class="toast" id="toast" hidden></div>';
+  board.innerHTML=s;
+  pawnEl={};
+  const lanes=$('#lanes');
+  ps.forEach((p,i)=>{const e=document.createElement('div');e.className='pawn'+(p.uid===uid?' mine':'');e.style.setProperty('--c',COLORS[p.col]);e.style.left=((i+.5)/L*100)+'%';lanes.appendChild(e);pawnEl[p.uid]=e});
+}
+const topOf=pos=>(R-1-pos+.5)*H;
+function setPos(e,pos,instant){
+  if(instant)e.style.transition='none';
+  e.hidden=pos==null;
+  if(pos!=null)e.style.top=topOf(pos)+'%';
+  if(instant){void e.offsetWidth;e.style.transition=''}
+}
+const queue=(e,fn)=>{e._q=(e._q||Promise.resolve()).then(fn).catch(()=>{})};
+function syncBoard(){
+  const ps=G?.players||[];
+  const key=ps.map(p=>p.uid).join(',')+'|'+uid;
+  if(key!==boardKey){boardKey=key;buildBoard(ps);prev={}}
+  const anyFall=ps.some(p=>prev[p.uid]&&p.fallen>prev[p.uid].fallen);
+  for(const p of ps){
+    const e=pawnEl[p.uid],o=prev[p.uid];if(!e)continue;
+    prev[p.uid]={pos:p.pos,fallen:p.fallen,pod:p.pod.length};
+    if(!o){setPos(e,p.pos,true);continue}
+    if(p.fallen>o.fallen)queue(e,async()=>{e.classList.add('fall');await sleep(900);e.style.transition='none';e.classList.remove('fall');setPos(e,p.pos,true)});
+    else if(p.pod.length>o.pod)queue(e,async()=>{if(anyFall)await sleep(900);setPos(e,N+1);await sleep(750);setPos(e,p.pos,true)});
+    else if(p.pos!==o.pos)queue(e,async()=>{if(anyFall)await sleep(900);setPos(e,p.pos)});
+  }
+  const sl=[];for(let k=1;k<=PODIUM;k++){const o=ps.find(p=>p.pod.includes(k));sl.push(`<span class="slot${o?' f':''}" style="${o?'background:'+COLORS[o.col]:''}">${k}</span>`)}
+  const se=$('#slots');if(se)se.innerHTML=sl.join('');
+  board.querySelector('.ghost')?.remove();
+  if(G?.phase==='announced'){
+    const r=ps[G.turn],i=G.turn;
+    if(r&&r.pos!=null){const g=document.createElement('div');g.className='ghost';g.style.setProperty('--c',COLORS[r.col]);g.style.left=`calc(18% + ${(i+.5)/ps.length}*64%)`;g.style.top=topOf(Math.min(r.pos+G.n,N+1))+'%';g.textContent='+'+G.n;board.appendChild(g)}
+  }
+  syncToast();
+}
+function nameOf(u){return G?.players.find(p=>p.uid===u)?.name||'だれか'}
+function syncToast(){
+  const t=$('#toast');if(!t)return;
+  const r=G?.result;
+  if(!G||!r||!['result','over'].includes(G.phase)||r.kind==='pass'||r.turnNo!==G.turnNo){t.hidden=true;return}
+  if(shownResult===r.turnNo&&!t.hidden)return;
+  shownResult=r.turnNo;
+  const lie=r.kind==='lie',ok=seal(r.face+':'+r.salt)===r.commit;
+  const loser=lie?r.roller:r.ch;
+  t.style.setProperty('--tc',lie?'var(--acc)':'var(--ok)');
+  t.innerHTML=`<div class="big">${lie?'ウソ！':'ほんとう！'}</div>
+   <div class="line">「${r.n}」と言って、中身は <span class="mini">${dieHTML(r.face,1)}</span></div>
+   <div class="line">${esc(nameOf(loser))}の${r.lostPod?'表彰台の駒が消えた':'駒が谷へ落ちる'}</div>
+   <div class="ver">${ok?'✔ 目は宣言の前に封印済み（改ざんなし）':'⚠ 封印と一致しません'}</div>`;
+  t.hidden=false;
+}
+
+/* ---------- プレイヤー帯 ---------- */
+function renderChips(){
+  const ps=G?.players||[];
+  $('#chips').innerHTML=ps.map((p,i)=>{
+    const pts=p.pod.reduce((a,b)=>a+b,0),now=G.phase!=='over'&&i===G.turn&&G.phase!=='lobby';
+    const cups=[0,1,2].map(k=>`<i class="${k<p.pod.length?'f':''}"></i>`).join('');
+    const bub=now&&G.phase==='announced'?`<span class="bubble">「${G.n}」</span>`:'';
+    return `<li class="chip${now?' now':''}" style="--c:${COLORS[p.col]}"><span class="dot"></span><span class="nm">${esc(p.name)}${p.uid===uid?'<span class="you">あなた</span>':''}</span><span class="pts">${pts}</span><span class="sub"><span class="cups">${cups}</span>控え${p.res}</span>${bub}</li>`}).join('');
+}
+
+/* ---------- 操作台 ---------- */
+const me=()=>G?.players.find(p=>p.uid===uid);
+const roller=()=>G?.players[G.turn];
+const canDoubt=p=>p&&(p.pos!=null||p.pod.length>0);
+function boxHTML(face,cls){return `<div class="box ${cls||''}" id="box">${face!==undefined?dieHTML(face):'<span class="lid">?</span>'}</div>`}
+function status(box,h,s){return `<div class="status">${box}<div class="msg"><div class="h">${h}</div>${s?`<div class="s">${s}</div>`:''}</div></div>`}
+function renderDock(){
+  if(!G||G.phase==='lobby'){dock.innerHTML='';return}
+  const m=me(),r=roller(),isR=r&&r.uid===uid,rn=esc(r?.name);
+  const last=esc((G.log||[])[0]||'');
+  let h='';
+  if(G.phase==='over'){
+    const ws=G.winners||[],iwin=ws.includes(uid);
+    h=status(boxHTML(),iwin?'あなたの勝ち！':`${esc(ws.map(nameOf).join('と'))}の勝ち`,esc(G.why||''));
+    h+=G.host===uid?`<button class="btn hot" data-a="again">${solo?'もう一度':'同じメンバーでもう一度'}</button>`:'<p class="note">ホストが次のゲームを始めるのを待っています</p>';
+    h+=`<button class="btn" data-a="leave">${solo?'ホームに戻る':'部屋を出る'}</button>`;
+  }else if(G.phase==='roll'){
+    if(isR&&myRoll&&myRoll.turnNo===G.turnNo){
+      const f=myRoll.face,dist=N+1-r.pos;
+      h=status(boxHTML(f),f?`出目は ${f}。いくつと言う？`:'✕だ。ウソをつくしかない！',dist<=4?`${dist}以上なら表彰台に届く`:'本当の数より大きく言えば、ばれなきゃ得');
+      h+=`<div class="row">${[1,2,3,4].map(k=>`<button class="btn${k===f?' wood':''}" data-a="say" data-n="${k}">${k}<span class="tag">${k===f?'本当':'ウソ'}</span></button>`).join('')}</div>`;
+    }else if(isR){
+      h=status(boxHTML(undefined,''),'あなたの番！','箱をふると、サイコロの目があなたにだけ見える');
+      h+='<button class="btn wood" data-a="shake">箱をふる</button>';
+    }else h=status(boxHTML(undefined,'idle'),`${rn}が箱をふっている…`,'宣言されたら、ウソか本当か見極めよう');
+  }else if(G.phase==='announced'){
+    const think=G.players.filter(p=>p.uid!==r.uid&&canDoubt(p)&&(G.trusts||{})[p.uid]!==G.turnNo);
+    const cd=think.length?`<div class="waits"><span>考え中</span>${think.map(p=>`<b style="--c:${COLORS[p.col]}"><i></i>${esc(p.name)}</b>`).join('')}</div>`:'';
+    const force=isR&&!solo?'<button class="skip" data-a="force" data-force hidden>待たずに進める（全員「信じる」扱い）</button>':'';
+    if(isR&&G.doubt&&G.doubt.turnNo===G.turnNo)h=status(boxHTML(myRoll?.turnNo===G.turnNo?myRoll.face:undefined,'shake'),`${esc(nameOf(G.doubt.uid))}「ダウト！」`,'箱を開けます…');
+    else if(isR)h=status(boxHTML(myRoll?.turnNo===G.turnNo?myRoll.face:undefined),`「${G.n}」と宣言した`,'みんなが「信じる」か「ダウト」を選ぶのを待っています')+cd+force;
+    else if(G.doubt&&G.doubt.turnNo===G.turnNo||doubted===G.turnNo)h=status(boxHTML(undefined,'shake'),`${esc(nameOf(G.doubt?.uid||uid))}「ダウト！」`,'箱を開けます…');
+    else if(m&&canDoubt(m)&&trusted!==G.turnNo){
+      const risk=m.pos==null?'外れたら表彰台の駒を1つ失う':'外れたらあなたの駒が谷へ落ちる';
+      h=status(boxHTML(),`${rn}は「${G.n}」と言った`,`ウソなら${rn}の駒が落ちて、あなたが${G.n}進む。${risk}`);
+      h+=`<div class="row"><button class="btn" data-a="trust">信じる</button><button class="btn hot" data-a="doubt">ダウト！</button></div>`+cd;
+    }else h=status(boxHTML(),`${rn}は「${G.n}」と言った`,trusted===G.turnNo?'信じることにした。ほかの人の反応待ち…':'様子を見ています…')+cd;
+  }else if(G.phase==='result'){
+    const rs=G.result||{};
+    h=status(boxHTML(rs.kind==='pass'?undefined:rs.face),rs.kind==='pass'?`誰も疑わず、${rn}が ${rs.n} 進んだ`:last,rs.kind==='pass'?'本当だったかどうかは、本人しか知らない':'次の手番へ…');
+  }
+  if(G.phase!=='over'&&!m)h+='<p class="note">観戦中（このゲームには参加していません）</p>';
+  if(G.phase!=='over')h+=`<p class="note" data-last>${last}</p><button class="skip" data-a="skip" data-skip hidden>止まっている手番を飛ばす</button>`;
+  dock.innerHTML=h;
+  tick();
+}
+dock.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;
+  const a=b.dataset.a;
+  if(a==='shake')shake();else if(a==='say')announce(+b.dataset.n);
+  else if(a==='trust'){const tn=G.turnNo;trusted=tn;renderDock();
+    if(solo){const s=clone(G);s.trusts={...(s.trusts||{}),[uid]:tn};save(s)}else gref.update({trusts:{[uid]:tn}}).catch(()=>{})}
+  else if(a==='doubt')doubt();else if(a==='again')again();
+  else if(a==='leave')leave();else if(a==='skip')skipTurn();
+  else if(a==='force'&&roller()?.uid===uid)closeDoubt();
+});
+function tick(){
+  if(!G)return;
+  document.querySelectorAll('[data-force]').forEach(e=>e.hidden=Date.now()-(G.annAt||Date.now())<FORCE_MS);
+  const st=['roll','announced','result'].includes(G.phase)&&Date.now()-(G.ts||0)>STALL_MS&&!!me();
+  document.querySelectorAll('[data-skip]').forEach(e=>e.hidden=!st);
+}
+setInterval(tick,200);
+
+/* ---------- ゲーム進行（手番の人の画面が進める） ---------- */
+function addLog(s,t){return [t,...(s.log||[])].slice(0,6)}
+function newPawn(q){if(q.res>0){q.res--;q.pos=0}else q.pos=null}
+function adv(s,q,n){if(!q||q.pos==null)return;q.pos+=n;if(q.pos>N){s.podN++;q.pod.push(s.podN);s.log=addLog(s,`${q.name}の駒が表彰台へ（${s.podN}点）`);newPawn(q)}}
+function knock(s,q){if(q.pos==null){q.pod.pop();return true}q.fallen++;newPawn(q);return false}
+function endCheck(s){
+  const w=s.players.find(p=>p.pod.length>=3);
+  if(w){s.phase='over';s.winners=[w.uid];s.why=`${w.name}が3個目を表彰台へ！`;return}
+  if(s.podN>=PODIUM||s.players.every(p=>p.pos==null)){
+    const sc=p=>p.pod.reduce((a,b)=>a+b,0),m=Math.max(...s.players.map(sc));
+    s.phase='over';s.winners=s.players.filter(p=>sc(p)===m).map(p=>p.uid);s.why=s.podN>=PODIUM?'表彰台が埋まった':'橋を渡る駒がなくなった';
+  }
+}
+async function save(s){s.ts=Date.now();if(solo){const ns=clone(s);setTimeout(()=>{if(solo)applyState(ns)},0);return}try{await gref.set(s)}catch(e){flash('保存できませんでした。通信を確認してね')}}
+async function shake(){
+  if(busy)return;busy=true;
+  const b=$('#box');b?.classList.add('shake');
+  const tn=G.turnNo;
+  myRoll={code,turnNo:tn,face:FACES[rnd(6)],salt:mkSalt()};
+  if(!solo)try{await db.doc(`data/users/${uid}/roll`).set(myRoll)}catch(e){}
+  await sleep(550);busy=false;renderDock();
+}
+async function announce(n){
+  if(busy||!myRoll||myRoll.turnNo!==G.turnNo||G.phase!=='roll')return;busy=true;
+  const s=clone(G);
+  Object.assign(s,{phase:'announced',n,commit:seal(myRoll.face+':'+myRoll.salt),annAt:Date.now(),doubt:null,result:null});
+  s.log=addLog(s,`${roller().name}「${n}！」`);
+  await save(s);busy=false;
+}
+async function doubt(){
+  if(busy)return;const tn=G.turnNo;if(G.phase!=='announced')return;
+  if(solo){if(G.doubt&&G.doubt.turnNo===tn)return flash('先にダウトされた！');doubted=tn;const s=clone(G);s.doubt={uid,turnNo:tn};return save(s)}
+  busy=true;
+  try{
+    const v=await db.claim(`doubts/${code}-${tn}`,{uid});
+    if(v.uid!==uid){flash('ほかの人が先に動いた！');busy=false;return}
+    doubted=tn;renderDock();
+    await gref.update({doubt:{uid,turnNo:tn},ts:Date.now()});
+  }catch(e){flash('ダウトを送れませんでした')}
+  busy=false;
+}
+async function closeDoubt(){
+  const tn=G.turnNo;if(closing===tn||G.phase!=='announced')return;closing=tn;
+  if(solo)return resolve(G.doubt&&G.doubt.turnNo===tn?G.doubt.uid:null,tn);
+  let who=null;
+  for(let i=0;i<3;i++){
+    try{const v=await db.claim(`doubts/${code}-${tn}`,{uid:'none'});who=v.uid==='none'?null:v.uid;break}
+    catch(e){await sleep(500)}
+  }
+  await resolve(who,tn);
+}
+async function resolve(dUid,tn){
+  if(!G||G.turnNo!==tn||G.phase!=='announced')return;
+  let roll=roller().cpu?cpuRolls[tn]:myRoll&&myRoll.turnNo===tn?myRoll:null;
+  if(!roll&&!solo){try{const d=await db.doc(`data/users/${uid}/roll`).get();const v=d.exists&&d.data();if(v&&v.code===code&&v.turnNo===tn)roll=v}catch(e){}}
+  roll=roll||{face:0,salt:''};
+  const s=clone(G),r=s.players[s.turn],n=s.n,ch=s.players.find(p=>p.uid===dUid);
+  if(!ch){adv(s,r,n);s.result={kind:'pass',n,turnNo:tn};s.log=addLog(s,`誰も疑わず ${r.name}が${n}進んだ`)}
+  else{
+    const truth=roll.face===n;let lostPod;
+    if(truth){lostPod=knock(s,ch);adv(s,r,n)}else{r.lies++;lostPod=knock(s,r);adv(s,ch,n)}
+    s.result={kind:truth?'truth':'lie',n,face:roll.face,salt:roll.salt,commit:s.commit,roller:r.uid,ch:ch.uid,lostPod,turnNo:tn};
+    s.log=addLog(s,truth?`本当だった！ ${ch.name}の駒が落ちた`:`ウソだった！ ${r.name}の駒が落ちた`);
+  }
+  s.phase='result';endCheck(s);
+  await save(s);
+}
+function nextState(s){
+  const L=s.players.length;let t=s.turn;
+  for(let k=1;k<=L;k++){const c=(s.turn+k)%L;if(s.players[c].pos!=null){t=c;break}}
+  Object.assign(s,{turn:t,turnNo:s.turnNo+1,phase:'roll',n:null,commit:null,deadline:0,doubt:null});
+  endCheck(s);return s;
+}
+async function nextTurn(tn){if(!G||G.turnNo!==tn||G.phase!=='result')return;await save(nextState(clone(G)))}
+async function skipTurn(){
+  if(!G||Date.now()-G.ts<STALL_MS)return;
+  const s=clone(G);s.log=addLog(s,`${roller().name}の番を飛ばした`);s.result=null;await save(nextState(s));
+}
+function drive(){
+  const r=roller();if(!G||!r||(!solo&&r.uid!==uid))return;
+  const tn=G.turnNo;
+  if(solo)cpuAct(r,tn);
+  if(!solo&&G.phase==='roll'&&!myRoll&&restoreTried!==tn){restoreTried=tn;db.doc(`data/users/${uid}/roll`).get().then(d=>{const v=d.exists&&d.data();if(v&&v.code===code&&v.turnNo===tn){myRoll=v;renderDock()}}).catch(()=>{})}
+  if(G.phase==='announced'){
+    const others=G.players.filter(p=>p.uid!==r.uid&&canDoubt(p));
+    if(G.doubt&&G.doubt.turnNo===tn)closeDoubt();
+    else if(others.every(p=>(G.trusts||{})[p.uid]===tn))closeDoubt();
+  }
+  if(G.phase==='result'&&nextArmed!==tn){nextArmed=tn;setTimeout(()=>nextTurn(tn),RESULT_MS)}
+}
+
+/* ---------- CPU（ひとりで練習） ---------- */
+const CPU=[{name:'キツネ',bluff:.35,doubt:1.1},{name:'タヌキ',bluff:.18,doubt:.8},{name:'カラス',bluff:.5,doubt:1.3}];
+function cpuAnnounce(p,f){
+  const dist=N+1-p.pos,r=Math.random();
+  if(!f){if(dist<=4&&r<.5)return dist;return [1,2,2,3,3,4][rnd(6)]}
+  if(f<4&&r<p.bluff){if(dist<=4&&f<dist)return dist;return Math.min(4,f+1+(Math.random()<.4?1:0))}
+  return f;
+}
+function cpuDoubt(q,p,n){
+  let s=[0,.07,.16,.28,.42][n];
+  if(p.pos+n>N)s+=.22;else if(p.pos+n>=N-2)s+=.08;
+  s+=Math.min(.18,(p.lies||0)*.06);
+  const risk=q.pos==null?.45:1-q.pos/N*.6;
+  return Math.random()<s*q.doubt*risk;
+}
+function cpuAct(r,tn){
+  if(G.phase==='roll'&&r.cpu&&cpuPlanned!==tn){cpuPlanned=tn;setTimeout(()=>{
+    if(!solo||!G||G.turnNo!==tn||G.phase!=='roll')return;
+    const face=FACES[rnd(6)],salt=mkSalt(),n=cpuAnnounce(r,face);cpuRolls[tn]={face,salt};
+    const s=clone(G);Object.assign(s,{phase:'announced',n,commit:seal(face+':'+salt),annAt:Date.now(),doubt:null,result:null});
+    s.log=addLog(s,`${r.name}「${n}！」`);save(s);
+  },1300)}
+  if(G.phase==='announced'&&cpuThought!==tn){cpuThought=tn;
+    G.players.filter(q=>q.cpu&&q.uid!==r.uid&&canDoubt(q)).forEach(q=>setTimeout(()=>{
+      if(!solo||!G||G.turnNo!==tn||G.phase!=='announced'||(G.doubt&&G.doubt.turnNo===tn))return;
+      const s=clone(G);
+      if(cpuDoubt(q,r,G.n))s.doubt={uid:q.uid,turnNo:tn};else s.trusts={...(s.trusts||{}),[q.uid]:tn};
+      save(s);
+    },1000+rnd(2500)));
+  }
+}
+function startSolo(n){
+  unG?.();unS?.();unG=unS=null;code=null;solo=true;soloN=n;uid=uid||'me';
+  const nm=myName()||'あなた';ls.set('tdName',nm==='あなた'?null:nm);
+  myRoll=null;cpuRolls={};trusted=doubted=armed=closing=nextArmed=restoreTried=cpuPlanned=cpuThought=shownResult=-1;boardKey='';prev={};
+  const base={pos:0,res:PAWNS-1,pod:[],fallen:0,lies:0};
+  const players=[{uid,name:nm,col:0,...clone(base)},...CPU.slice(0,n).map((c,i)=>({uid:'cpu'+i,name:c.name,cpu:true,bluff:c.bluff,doubt:c.doubt,col:i+1,...clone(base)}))];
+  $('#roomPill').hidden=false;$('#roomLbl').textContent='CPU対戦';$('#roomCode').textContent=n+'人';
+  $('#lobby').hidden=true;
+  save({phase:'roll',host:uid,players,turn:0,turnNo:1,podN:0,n:null,commit:null,deadline:0,doubt:null,result:null,trusts:{},log:['練習開始！ あなたから']});
+}
+
+/* ---------- 部屋 ---------- */
+function flash(t){const n=dock.querySelector('[data-last]');if(n){n.textContent=t;n.style.color='var(--acc)'}else{const e=$('#err');if(e)e.textContent=t}}
+function onGame(d){
+  if(!d.exists){if(G)leave();return}
+  if(!solo)applyState(d.data());
+}
+function applyState(ng){
+  if(myRoll&&myRoll.turnNo<ng.turnNo)myRoll=null;
+  G=ng;
+  if(G.phase==='lobby'){boardKey='';showRoom();renderChips();dock.innerHTML='';board.innerHTML='';return}
+  $('#lobby').hidden=true;
+  renderChips();syncBoard();renderDock();drive();
+}
+function enter(c){
+  code=c;ls.set('tdRoom',c);gref=db.doc(`games/${c}`);
+  solo=false;$('#roomPill').hidden=false;$('#roomLbl').textContent='合言葉';$('#roomCode').textContent=c;
+  unG?.();unS?.();
+  const timer=setTimeout(()=>{if(!G)flash('部屋に接続できません。通信を確認してね')},10000);
+  unG=gref.onSnapshot(d=>{clearTimeout(timer);onGame(d)},()=>{flash('接続が切れました。ページを開き直してね')});
+  unS=db.collection(`games/${c}/seats`).onSnapshot(q=>{seats=q.docs.map(x=>({uid:x.id,...x.data()})).sort((a,b)=>a.t-b.t);if(G?.phase==='lobby')showRoom()},()=>{});
+}
+async function leave(){
+  unG?.();unS?.();unG=unS=null;
+  if(solo){solo=false;$('#roomPill').hidden=true;if(realUid)uid=realUid}
+  else if(code&&G?.phase==='lobby'){try{await db.doc(`games/${code}/seats/${uid}`).delete()}catch(e){}}
+  G=null;code=null;seats=[];myRoll=null;ls.set('tdRoom',null);boardKey='';
+  $('#roomPill').hidden=true;$('#chips').innerHTML='';dock.innerHTML='';board.innerHTML='';
+  showHome();
+}
+async function again(){if(solo)return startSolo(soloN);const s=clone(G);s.phase='lobby';s.result=null;s.winners=null;await save(s)}
+const myName=()=>($('#nm')?.value||ls.get('tdName')||'').trim().slice(0,8);
+async function createRoom(){
+  const nm=myName();if(!nm)return flash('ニックネームを入れてね');ls.set('tdName',nm);
+  const A='ABCDEFGHJKLMNPQRSTUVWXYZ';let c,ok=false;
+  for(let i=0;i<5&&!ok;i++){c=Array.from({length:4},()=>A[rnd(24)]).join('');const d=await db.doc(`games/${c}`).get();ok=!d.exists||Date.now()-(d.data().ts||0)>864e5}
+  try{
+    await db.doc(`games/${c}`).set({phase:'lobby',host:uid,turnNo:0,players:[],log:[],ts:Date.now()});
+    await db.doc(`games/${c}/seats/${uid}`).set({name:nm,t:Date.now()});
+    enter(c);
+  }catch(e){flash('部屋を作れませんでした。通信を確認してね')}
+}
+async function joinRoom(){
+  const nm=myName();if(!nm)return flash('ニックネームを入れてね');ls.set('tdName',nm);
+  const c=($('#cd').value||'').toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==4)return flash('合言葉は4文字だよ');
+  const d=await db.doc(`games/${c}`).get();
+  if(!d.exists)return flash('その部屋は見つかりません');
+  const g=d.data();
+  if(g.phase!=='lobby'&&!(g.players||[]).some(p=>p.uid===uid)){enter(c);return}
+  if(g.phase==='lobby'){const n=seats.length;try{await db.doc(`games/${c}/seats/${uid}`).set({name:nm,t:Date.now()})}catch(e){return flash('参加できませんでした。通信を確認してね')}}
+  enter(c);
+}
+async function startGame(){
+  const ss=seats.slice(0,4);if(ss.length<2)return;
+  const s=clone(G);
+  s.players=ss.map((x,i)=>({uid:x.uid,name:String(x.name||'だれか').slice(0,8),col:i,pos:0,res:PAWNS-1,pod:[],fallen:0,lies:0}));
+  Object.assign(s,{phase:'roll',turn:rnd(ss.length),turnNo:(s.turnNo||0)+1,podN:0,n:null,commit:null,deadline:0,doubt:null,result:null,winners:null,why:''});
+  s.log=[`ゲーム開始！ ${s.players[s.turn].name}から`];
+  await save(s);
+}
+
+/* ---------- ロビー画面 ---------- */
+const card=$('#lobbyCard');
+let online=false,realUid=null;
+function showHome(msg){
+  $('#lobby').hidden=false;
+  const keep=$('#nm')?.value;
+  const off=online?'':'disabled';
+  card.innerHTML=`<h2>つり橋ダウト</h2><p>ハッタリすごろく。サイコロの目は自分にしか見えない。ウソで進んで、ウソを見破れ。</p>
+  <label class="field">ニックネーム<input class="inp" id="nm" maxlength="8" autocomplete="nickname"></label>
+  <div class="or">友だちとオンラインで</div>
+  <button class="btn hot" id="mk" ${off}>部屋をつくる</button>
+  <div class="join"><input class="inp code-inp" id="cd" maxlength="4" placeholder="ABCD" autocapitalize="characters" aria-label="合言葉" ${off}><button class="btn wood" id="jn" ${off}>参加</button></div>
+  <p class="err" id="err">${esc(msg||(online?'':'オンラインに接続中…'))}</p>
+  <div class="or">ひとりでCPUと</div>
+  <div class="row">${[1,2,3].map(k=>`<button class="btn" data-solo="${k}">CPU ${k}人</button>`).join('')}</div>`;
+  $('#nm').value=keep??(ls.get('tdName')||'');
+  $('#mk').onclick=createRoom;$('#jn').onclick=joinRoom;
+  $('#cd').onkeydown=e=>{if(e.key==='Enter')joinRoom()};
+  const hc=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(hc))$('#cd').value=hc;
+  card.querySelectorAll('[data-solo]').forEach(b=>b.onclick=()=>startSolo(+b.dataset.solo));
+}
+function showRoom(){
+  $('#lobby').hidden=false;
+  const host=G?.host===uid,ss=seats.slice(0,4);
+  const list=[0,1,2,3].map(i=>ss[i]?`<li style="--c:${COLORS[i]}"><i></i>${esc(ss[i].name)}${ss[i].uid===uid?'（あなた）':''}${G?.host===ss[i].uid?'<span style="margin-left:auto;font-size:12px;color:var(--rope)">ホスト</span>':''}</li>`:`<li class="empty">空き席</li>`).join('');
+  card.innerHTML=`<h2>部屋に集合</h2><p>招待リンクを友だちに送ってね。開くと合言葉が入った状態になる。</p>
+  <div class="bigcode">${esc(code)}</div>
+  <button class="btn wood" id="inv">招待リンクを送る</button>
+  <ul class="seats">${list}</ul>
+  ${host?`<button class="btn hot" id="st" ${ss.length<2?'disabled':''}>${ss.length<2?'あと1人集まったら開始できる':`${ss.length}人で開始`}</button>`:'<p>ホストが開始するのを待っています…</p>'}
+  <button class="btn" id="lv">部屋を出る</button><p class="err" id="err"></p>`;
+  if(host)$('#st').onclick=startGame;
+  $('#inv').onclick=invite;
+  $('#lv').onclick=leave;
+}
+$('#helpBtn').onclick=()=>{$('#help').hidden=false};
+$('#helpClose').onclick=()=>{$('#help').hidden=true};
+
+async function invite(){
+  const url=location.origin+location.pathname+'#'+code;
+  const text=`つり橋ダウトで遊ぼう！ 合言葉は ${code}`;
+  try{if(navigator.share){await navigator.share({title:'つり橋ダウト',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text+'\n'+url);flash('招待リンクをコピーした！')}catch(e){flash(url)}
+}
+/* ---------- Firebase 接続 ---------- */
+const FB='https://www.gstatic.com/firebasejs/10.12.2/';
+function flat(o){const out={};for(const k in o){const v=o[k];if(k==='trusts'&&v&&typeof v==='object')for(const j in v)out['trusts.'+j]=v[j];else out[k]=v}return out}
+function makeDb(fs,f){
+  const wrap=s=>({id:s.id,exists:s.exists(),data:()=>s.data()});
+  const docRef=path=>{const r=fs.doc(f,path);return{id:r.id,path,
+    get:async()=>wrap(await fs.getDoc(r)),
+    set:d=>fs.setDoc(r,d),
+    update:d=>fs.updateDoc(r,flat(d)),
+    delete:()=>fs.deleteDoc(r),
+    onSnapshot:(cb,err)=>fs.onSnapshot(r,s=>cb(wrap(s)),err),
+    collection:p=>colRef(path+'/'+p)}};
+  const colRef=path=>{const c=fs.collection(f,path);return{path,doc:id=>docRef(path+'/'+id),
+    get:async()=>({docs:(await fs.getDocs(c)).docs.map(wrap)}),
+    onSnapshot:(cb,err)=>fs.onSnapshot(c,q=>cb({docs:q.docs.map(wrap)}),err)}};
+  /* 最初に書いた人の値だけが残る（ダウトの早い者勝ち判定） */
+  const claim=(path,val)=>fs.runTransaction(f,async t=>{const r=fs.doc(f,path),s=await t.get(r);if(s.exists())return s.data();t.set(r,val);return val});
+  return{doc:docRef,collection:colRef,claim};
+}
+async function connect(){
+  if(window.tdBackend)return window.tdBackend;
+  const cfg=window.FIREBASE_CONFIG;
+  if(!cfg||!cfg.apiKey||/ここに/.test(cfg.apiKey))return{error:'setup'};
+  const [A,Au,Fs]=await Promise.all([import(FB+'firebase-app.js'),import(FB+'firebase-auth.js'),import(FB+'firebase-firestore.js')]);
+  const app=A.initializeApp(cfg);
+  const cred=await Au.signInAnonymously(Au.getAuth(app));
+  const f=Fs.initializeFirestore(app,{ignoreUndefinedProperties:true});
+  return{uid:cred.user.uid,db:makeDb(Fs,f)};
+}
+(async()=>{
+  showHome();
+  const home=m=>{if(!solo&&!code)showHome(m)};
+  const fail=()=>home('オンライン対戦に接続できませんでした。通信を確認して、ページを開き直してね（CPU戦はこのまま遊べるよ）');
+  const t=setTimeout(fail,15000);
+  try{
+    const be=await connect();
+    clearTimeout(t);
+    if(be.error==='setup')return home('オンライン対戦はまだ準備中（Firebaseが未設定）。CPU戦は遊べるよ');
+    db=be.db;const id=be.uid;
+    online=true;realUid=id;if(!solo)uid=id;
+    const last=ls.get('tdRoom');
+    if(last&&!solo){const g=await db.doc(`games/${last}`).get().catch(()=>null);if(g?.exists&&Date.now()-(g.data().ts||0)<6*36e5&&!solo){enter(last);return}}
+    home();
+  }catch(e){clearTimeout(t);fail()}
+})();
+}
+</script>
+</body></html>
