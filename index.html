@@ -224,7 +224,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 
 <script>
 {
-const N=10,PODIUM=10,PAWNS=7,FORCE_MS=30000,RESULT_MS=3600,STALL_MS=120000;
+const N=10,PODIUM=10,PAWNS=7,FORCE_MS=30000,RESULT_MS=3600,STALL_MS=30000;
 const COLORS=['#ff6b3d','#4aa8ff','#ffd23c','#86dc6e'];
 const FACES=[1,2,3,4,0,0],PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8]};
 const R=N+2,H=100/R;
@@ -243,6 +243,7 @@ let solo=false,soloN=3,cpuRolls={},cpuPlanned=-1,cpuThought=-1;
 let myRolls={},reveals={},unR=null,revealed=-1;
 let stageKey='',lastAnim=-1,rolling=false;
 let myRoll=null,trusted=-1,doubted=-1,armed=-1,closing=-1,nextArmed=-1,restoreTried=-1,boardKey='',prev={},pawnEl={},shownResult=-1,busy=false;
+let backupArmed=-1;
 
 const board=$('#board'),dock=$('#dock');
 
@@ -276,7 +277,7 @@ function syncBoard(){
   if(key!==boardKey){boardKey=key;buildBoard(ps);prev={};stageKey=''}
   const rs=G?.result,fresh=rs&&rs.kind!=='pass'&&rs.turnNo===G.turnNo&&lastAnim!==rs.turnNo;
   if(rs&&rs.turnNo===G.turnNo)lastAnim=rs.turnNo;
-  const wait=fresh?3600:0;
+  const wait=fresh?2400:0;
   const anyFall=ps.some(p=>prev[p.uid]&&p.fallen>prev[p.uid].fallen);
   for(const p of ps){
     const e=pawnEl[p.uid],o=prev[p.uid];if(!e)continue;
@@ -318,14 +319,14 @@ async function rollAnim(face){
 async function revealAnim(rs,key,quick){
   const lie=rs.kind==='lie',ok=seal(rs.face+':'+rs.salt)===rs.commit,loser=nameOf(lie?rs.roller:rs.ch);
   if(!quick)stageHTML('<div class="stamp">ダウト！</div>'+cupHTML('shake')+`<div class="cap">${esc(nameOf(rs.ch))}が疑った</div>`);
-  await sleep(quick?500:1100);if(stageKey!==key)return;
+  await sleep(quick?300:700);if(stageKey!==key)return;
   const cup=$('#cup'),sd=$('#sdie'),c=$('.stage .cap');
   if(c)c.textContent='オープン！';
   if(cup){cup.classList.remove('shake');cup.classList.add('lift')}
   if(sd)sd.innerHTML=dieHTML(rs.face,0,'big land');
-  await sleep(900);if(stageKey!==key)return;
+  await sleep(700);if(stageKey!==key)return;
   stageHTML(`<div class="stamp" style="--sc:${lie?'var(--acc)':'var(--ok)'}">${lie?'ウソ！':'ほんとう！'}</div><div class="cw">${dieHTML(rs.face,0,'big')}</div><div class="cap">「${rs.n}」と言って、目は${rs.face||'✕'}<small>${esc(loser)}の${rs.lostPod?'表彰台の駒が1つ消える':'駒が谷へ落ちる'}</small></div><div class="ver">${ok?'✔ 封印と一致（すり替えなし）':'⚠ 封印と一致しません'}</div>`);
-  await sleep(1500);if(stageKey===key)stageOff();
+  await sleep(1300);if(stageKey===key)stageOff();
 }
 function syncStage(){
   if(!G||!stageEl()||rolling)return;
@@ -501,9 +502,14 @@ async function skipTurn(){
   if(!G||Date.now()-G.ts<STALL_MS)return;
   const s=clone(G);s.log=addLog(s,`${roller().name}の番を飛ばした`);s.result=null;await save(nextState(s));
 }
+const nextDelay=rs=>rs&&rs.kind!=='pass'?4800:1200+(rs?.n||1)*300;
 function drive(){
-  const r=roller();if(!G||!r||(!solo&&r.uid!==uid))return;
+  const r=roller();if(!G||!r)return;
   const tn=G.turnNo;
+  if(!solo&&r.uid!==uid){
+    if(G.phase==='result'&&me()&&backupArmed!==tn){backupArmed=tn;setTimeout(()=>nextTurn(tn),nextDelay(G.result)+2500)}
+    return;
+  }
   if(solo)cpuAct(r,tn);
   if(!solo&&G.phase==='roll'&&!myRoll&&restoreTried!==tn){restoreTried=tn;db.doc(`data/users/${uid}/roll`).get().then(d=>{const v=d.exists&&d.data();if(v&&v.code===code&&v.turnNo===tn){myRoll=v;renderDock()}}).catch(()=>{})}
   if(G.phase==='announced'){
@@ -511,7 +517,7 @@ function drive(){
     if(G.doubt&&G.doubt.turnNo===tn)closeDoubt();
     else if(others.every(p=>(G.trusts||{})[p.uid]===tn))closeDoubt();
   }
-  if(G.phase==='result'&&nextArmed!==tn){nextArmed=tn;const rs=G.result;setTimeout(()=>nextTurn(tn),rs&&rs.kind!=='pass'?7200:1500+(rs?.n||1)*300+900)}
+  if(G.phase==='result'&&nextArmed!==tn){nextArmed=tn;setTimeout(()=>nextTurn(tn),nextDelay(G.result))}
 }
 
 /* ---------- CPU（ひとりで練習） ---------- */
