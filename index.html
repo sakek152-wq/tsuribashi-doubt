@@ -141,9 +141,25 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .seats li{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:#0003;font-weight:800}
 .seats li i{width:16px;height:16px;border-radius:50%;background:var(--c)}
 .seats li.empty{color:var(--mute);font-weight:500;border:2px dashed var(--line);background:none}
+.hist-card{width:min(560px,100%)}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.sum div{background:#0003;border-radius:14px;padding:10px 12px;border-left:5px solid var(--c)}
+.sum b{display:block;font-size:15px}
+.sum span{display:block;font-size:12px;color:var(--mute)}
+.sum .crown{color:var(--rope);font-weight:800}
+.hl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.hl li{display:grid;grid-template-columns:28px auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:#0003;font-size:14px}
+.hl .no{color:var(--mute);font-size:12px;text-align:right}
+.hl .who{display:flex;align-items:center;gap:6px;font-weight:800;white-space:nowrap}
+.hl .who i{width:12px;height:12px;border-radius:50%;background:var(--c)}
+.hl .say{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.hl .tag{font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.tag.lie{background:var(--acc);color:#1c0b04}.tag.esc{background:#b35bff;color:#fff}.tag.true{background:var(--ok);color:#06251a}.tag.miss{background:#3d6b67}.tag.unk{background:#0004;color:var(--mute)}
+.hl .sub{grid-column:2/-1;font-size:12px;color:var(--mute)}
 .rules{margin:0;padding-left:1.2em;color:var(--mute);font-size:14px;display:grid;gap:6px}.rules b{color:var(--ink)}
 </style>
 <div class="ov" id="lobby"><div class="card" id="lobbyCard"><h2>つり橋ダウト</h2><p>読み込み中…</p></div></div>
+<div class="ov" id="hist" hidden><div class="card hist-card" id="histCard"></div></div>
 <div class="ov" id="help" hidden><div class="card">
   <h2>ルール</h2>
   <ol class="rules">
@@ -177,6 +193,7 @@ const dieHTML=(f,sm)=>`<div class="die${f?'':' xx'}${sm?' sm':''}">${f?Array.fro
 
 let db=null,uid=null,code=null,G=null,gref=null,unG=null,unS=null,seats=[],canWrite=true;
 let solo=false,soloN=3,cpuRolls={},cpuPlanned=-1,cpuThought=-1;
+let myRolls={},reveals={},unR=null,revealed=-1;
 let myRoll=null,trusted=-1,doubted=-1,armed=-1,closing=-1,nextArmed=-1,restoreTried=-1,boardKey='',prev={},pawnEl={},shownResult=-1,busy=false;
 
 const board=$('#board'),dock=$('#dock');
@@ -268,6 +285,7 @@ function renderDock(){
     const ws=G.winners||[],iwin=ws.includes(uid);
     h=status(boxHTML(),iwin?'あなたの勝ち！':`${esc(ws.map(nameOf).join('と'))}の勝ち`,esc(G.why||''));
     h+=G.host===uid?`<button class="btn hot" data-a="again">${solo?'もう一度':'同じメンバーでもう一度'}</button>`:'<p class="note">ホストが次のゲームを始めるのを待っています</p>';
+    h+='<button class="btn wood" data-a="hist">ウソの履歴を見る</button>';
     h+=`<button class="btn" data-a="leave">${solo?'ホームに戻る':'部屋を出る'}</button>`;
   }else if(G.phase==='roll'){
     if(isR&&myRoll&&myRoll.turnNo===G.turnNo){
@@ -307,6 +325,7 @@ dock.addEventListener('click',e=>{
     if(solo){const s=clone(G);s.trusts={...(s.trusts||{}),[uid]:tn};save(s)}else gref.update({trusts:{[uid]:tn}}).catch(()=>{})}
   else if(a==='doubt')doubt();else if(a==='again')again();
   else if(a==='leave')leave();else if(a==='skip')skipTurn();
+  else if(a==='hist')showHist();
   else if(a==='force'&&roller()?.uid===uid)closeDoubt();
 });
 function tick(){
@@ -336,6 +355,7 @@ async function shake(){
   const b=$('#box');b?.classList.add('shake');
   const tn=G.turnNo;
   myRoll={code,turnNo:tn,face:FACES[rnd(6)],salt:mkSalt()};
+  myRolls[tn]=[myRoll.face,myRoll.salt];if(!solo)ls.set('tdRolls-'+code,JSON.stringify(myRolls));
   if(!solo)try{await db.doc(`data/users/${uid}/roll`).set(myRoll)}catch(e){}
   await sleep(550);busy=false;renderDock();
 }
@@ -381,6 +401,7 @@ async function resolve(dUid,tn){
     s.result={kind:truth?'truth':'lie',n,face:roll.face,salt:roll.salt,commit:s.commit,roller:r.uid,ch:ch.uid,lostPod,turnNo:tn};
     s.log=addLog(s,truth?`本当だった！ ${ch.name}の駒が落ちた`:`ウソだった！ ${r.name}の駒が落ちた`);
   }
+  s.hist=[...(s.hist||[]),{t:tn,r:r.uid,n,c:s.commit,d:ch?ch.uid:null,k:s.result.kind,f:ch?roll.face:null}];
   s.phase='result';endCheck(s);
   await save(s);
 }
@@ -447,7 +468,8 @@ function startSolo(n){
   const players=[{uid,name:nm,col:0,...clone(base)},...CPU.slice(0,n).map((c,i)=>({uid:'cpu'+i,name:c.name,cpu:true,bluff:c.bluff,doubt:c.doubt,col:i+1,...clone(base)}))];
   $('#roomPill').hidden=false;$('#roomLbl').textContent='CPU対戦';$('#roomCode').textContent=n+'人';
   $('#lobby').hidden=true;
-  save({phase:'roll',host:uid,players,turn:0,turnNo:1,podN:0,n:null,commit:null,deadline:0,doubt:null,result:null,trusts:{},log:['練習開始！ あなたから']});
+  myRolls={};
+  save({phase:'roll',host:uid,players,turn:0,turnNo:1,gid:1,hist:[],podN:0,n:null,commit:null,deadline:0,doubt:null,result:null,trusts:{},log:['練習開始！ あなたから']});
 }
 
 /* ---------- 部屋 ---------- */
@@ -460,6 +482,7 @@ function applyState(ng){
   if(myRoll&&myRoll.turnNo<ng.turnNo)myRoll=null;
   G=ng;
   if(G.phase==='lobby'){boardKey='';showRoom();renderChips();dock.innerHTML='';board.innerHTML='';return}
+  if(G.phase==='over')publishRolls();
   $('#lobby').hidden=true;
   renderChips();syncBoard();renderDock();drive();
 }
@@ -469,10 +492,12 @@ function enter(c){
   unG?.();unS?.();
   const timer=setTimeout(()=>{if(!G)flash('部屋に接続できません。通信を確認してね')},10000);
   unG=gref.onSnapshot(d=>{clearTimeout(timer);onGame(d)},()=>{flash('接続が切れました。ページを開き直してね')});
+  try{myRolls=JSON.parse(ls.get('tdRolls-'+c)||'{}')}catch(e){myRolls={}}
+  unR?.();unR=db.collection(`games/${c}/reveal`).onSnapshot(q=>{reveals={};q.docs.forEach(x=>reveals[x.id]=x.data());if(!$('#hist').hidden)showHist()},()=>{});
   unS=db.collection(`games/${c}/seats`).onSnapshot(q=>{seats=q.docs.map(x=>({uid:x.id,...x.data()})).sort((a,b)=>a.t-b.t);if(G?.phase==='lobby')showRoom()},()=>{});
 }
 async function leave(){
-  unG?.();unS?.();unG=unS=null;
+  unG?.();unS?.();unR?.();unG=unS=unR=null;reveals={};
   if(solo){solo=false;$('#roomPill').hidden=true;if(realUid)uid=realUid}
   else if(code&&G?.phase==='lobby'){try{await db.doc(`games/${code}/seats/${uid}`).delete()}catch(e){}}
   G=null;code=null;seats=[];myRoll=null;ls.set('tdRoom',null);boardKey='';
@@ -505,7 +530,7 @@ async function startGame(){
   const ss=seats.slice(0,4);if(ss.length<2)return;
   const s=clone(G);
   s.players=ss.map((x,i)=>({uid:x.uid,name:String(x.name||'だれか').slice(0,8),col:i,pos:0,res:PAWNS-1,pod:[],fallen:0,lies:0}));
-  Object.assign(s,{phase:'roll',turn:rnd(ss.length),turnNo:(s.turnNo||0)+1,podN:0,n:null,commit:null,deadline:0,doubt:null,result:null,winners:null,why:''});
+  Object.assign(s,{phase:'roll',turn:rnd(ss.length),turnNo:(s.turnNo||0)+1,gid:(s.turnNo||0)+1,hist:[],podN:0,n:null,commit:null,deadline:0,doubt:null,result:null,winners:null,why:''});
   s.log=[`ゲーム開始！ ${s.players[s.turn].name}から`];
   await save(s);
 }
@@ -553,6 +578,43 @@ async function invite(){
   const text=`つり橋ダウトで遊ぼう！ 合言葉は ${code}`;
   try{if(navigator.share){await navigator.share({title:'つり橋ダウト',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(text+'\n'+url);flash('招待リンクをコピーした！')}catch(e){flash(url)}
+}
+/* ---------- ウソの履歴 ---------- */
+async function publishRolls(){
+  if(solo||!G||!me()||revealed===G.gid)return;revealed=G.gid;
+  const mine={};for(const h of G.hist||[])if(h.r===uid&&myRolls[h.t])mine[h.t]=myRolls[h.t];
+  try{await db.doc(`games/${code}/reveal/${uid}`).set({g:G.gid,rolls:mine})}catch(e){}
+}
+function faceOf(h){
+  if(h.f!=null)return{f:h.f,ok:true};
+  let v=null;
+  if(solo)v=h.r===uid?myRolls[h.t]:cpuRolls[h.t]&&[cpuRolls[h.t].face,cpuRolls[h.t].salt];
+  else{const rv=reveals[h.r];if(rv&&rv.g===G.gid&&rv.rolls)v=rv.rolls[h.t]}
+  if(!v)return null;
+  return{f:v[0],ok:seal(v[0]+':'+v[1])===h.c};
+}
+function showHist(){
+  const ov=$('#hist'),hc=$('#histCard');if(!G)return;
+  const ps=G.players,P=u=>ps.find(p=>p.uid===u),hs=G.hist||[];
+  const st={};ps.forEach(p=>st[p.uid]={say:0,lie:0,esc:0,hit:0,miss:0,unk:0});
+  const rows=hs.map(h=>{
+    const r=P(h.r),d=h.d&&P(h.d),fo=faceOf(h),s=st[h.r]||{};s.say++;
+    let tag,sub='';
+    if(h.k==='lie'){s.lie++;if(st[h.d])st[h.d].hit++;tag='<span class="tag lie">ウソ・バレた</span>';sub=`${esc(d?.name)}が見破った`}
+    else if(h.k==='truth'){if(st[h.d])st[h.d].miss++;tag='<span class="tag miss">本当</span>';sub=`${esc(d?.name)}のダウトは外れ`}
+    else if(!fo){s.unk++;tag='<span class="tag unk">未公開</span>';sub='この人の目はまだ届いていない'}
+    else if(fo.f===h.n)tag='<span class="tag true">本当</span>';
+    else{s.lie++;s.esc++;tag='<span class="tag esc">ウソ・逃げ切り</span>';sub='誰も疑わなかった'}
+    if(fo&&!fo.ok)sub+='（⚠ 封印と一致しない）';
+    const c=r?COLORS[r.col]:'#888';
+    return `<li><span class="no">${h.t-(G.gid||1)+1}</span><span class="who" style="--c:${c}"><i></i>${esc(r?.name)}</span><span class="say">「${h.n}」→ ${fo?dieHTML(fo.f,1):'？'}</span>${tag}${sub?`<span class="sub">${sub}</span>`:''}</li>`});
+  const most=Math.max(0,...ps.map(p=>st[p.uid].lie)),best=Math.max(0,...ps.map(p=>st[p.uid].hit));
+  const sum=ps.map(p=>{const s=st[p.uid];const t=[most&&s.lie===most?'ウソつき王':'',best&&s.hit===best?'名探偵':''].filter(Boolean).join('・');
+    return `<div style="--c:${COLORS[p.col]}"><b>${esc(p.name)}</b>${t?`<span class="crown">${t}</span>`:''}<span>ウソ ${s.lie}/${s.say}回（逃げ切り ${s.esc}）</span><span>ダウト 成功${s.hit}・失敗${s.miss}</span></div>`}).join('');
+  const pend=Object.values(st).some(s=>s.unk);
+  hc.innerHTML=`<h2>ウソの履歴</h2><div class="sum">${sum}</div>${pend?'<p>まだ目を公開していない人がいます（その人の画面が開くと届きます）</p>':''}<ol class="hl">${rows.join('')||'<li>まだ手番がありません</li>'}</ol><button class="btn wood" id="histClose">閉じる</button>`;
+  $('#histClose').onclick=()=>{ov.hidden=true};
+  ov.hidden=false;
 }
 /* ---------- Firebase 接続 ---------- */
 const FB='https://www.gstatic.com/firebasejs/10.12.2/';
