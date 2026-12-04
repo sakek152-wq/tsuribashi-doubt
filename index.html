@@ -33,14 +33,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .pill{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 12px;border-radius:999px;background:var(--card);font-size:14px;font-weight:800}
 .pill[hidden]{display:none}.pill b{font-family:"Dela Gothic One",sans-serif;font-weight:400;letter-spacing:.08em;font-size:16px}
 .icon{width:40px;height:40px;border-radius:50%;background:var(--card);font-weight:800;font-size:18px}
-.chips{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}
-.chip{position:relative;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 8px;padding:6px 10px;border-radius:14px;background:var(--card);border:2px solid transparent;transition:border-color .2s,transform .2s}
-.chip.now{border-color:var(--c);transform:translateY(-2px);box-shadow:0 6px 18px #0006}
-.chip .dot{width:18px;height:18px;border-radius:50%;background:var(--c);grid-row:span 2;box-shadow:inset -3px -3px 0 #0004}
-.chip .nm{font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chip .you{font-size:11px;background:var(--ink);color:#111;border-radius:6px;padding:0 5px;margin-left:4px}
-.chip .sub{font-size:12px;color:var(--mute);display:flex;gap:6px;align-items:center;white-space:nowrap}
-.chip .pts{font:400 18px "Dela Gothic One",sans-serif;grid-row:span 2}
+.chips{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}
+.chip{position:relative;display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:14px;background:var(--card);border:2px solid transparent;transition:border-color .2s,transform .2s,opacity .2s;opacity:.72}
+.chip.now{border-color:var(--c);transform:translateY(-2px);box-shadow:0 6px 18px #0006;opacity:1}
+.chip .dot{flex:none;width:16px;height:16px;border-radius:50%;background:var(--c)}
+.chip.me .dot{box-shadow:0 0 0 3px var(--card),0 0 0 5px #fff}
+.chip .nm{flex:1;font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cups{display:inline-flex;gap:2px}.cups i{width:9px;height:9px;border-radius:50%;border:2px solid var(--c)}.cups i.f{background:var(--c)}
 .bubble{position:absolute;top:-14px;right:8px;background:var(--ink);color:#111;font:400 18px/1 "Dela Gothic One",sans-serif;padding:5px 10px;border-radius:12px 12px 12px 2px;box-shadow:0 4px 0 #0005;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
 @keyframes pop{from{transform:scale(.2)}}
@@ -67,18 +65,43 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .slot.f{color:#111;font-weight:800}
 .rope{position:absolute;width:3px;background:var(--rope);z-index:1}
 .plank{position:absolute;left:18%;right:18%;border-radius:4px;background:linear-gradient(var(--wood),var(--wood2));box-shadow:0 4px 0 #2b1a0b,inset 0 2px 0 #ffffff33;z-index:1}
-.num{position:absolute;left:6%;transform:translateY(-50%);font-size:12px;color:var(--mute);z-index:1}
+.num{position:absolute;left:6%;transform:translateY(-50%);font-size:11px;color:var(--mute);opacity:.45;z-index:1}
 .lanes{position:absolute;left:18%;right:18%;top:0;bottom:0;z-index:3}
-.lane{position:absolute;top:0;bottom:0;background:var(--c);opacity:.07}
-.lane.mine{opacity:.16}
-.pawn{position:absolute;width:26px;height:30px;transform:translate(-50%,-62%);border-radius:50% 50% 38% 38%;background:var(--c);
- box-shadow:inset -4px -5px 0 #0005,inset 3px 3px 0 #fff6,0 3px 0 #0007;transition:top .55s cubic-bezier(.3,1.35,.5,1),transform .85s ease-in,opacity .85s ease-in}
-.pawn::after{content:"";position:absolute;left:50%;top:7px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#fff6}
-.pawn.mine{outline:3px solid #fff;outline-offset:2px}
-.pawn.fall{transform:translate(-50%,-62%) rotate(320deg) scale(.08);opacity:0}
+.lane{position:absolute;top:0;bottom:0;background:var(--c);opacity:0}
+.lane.mine{opacity:.12}
+.pawn{position:absolute;width:26px;height:30px;transform:translate(-50%,-62%);transition:top .28s cubic-bezier(.4,0,.2,1)}
+.pawn .b{position:absolute;inset:0;border-radius:50% 50% 38% 38%;background:var(--c);box-shadow:inset -4px -5px 0 #0005,inset 3px 3px 0 #fff6,0 3px 0 #0007}
+.pawn .b::after{content:"";position:absolute;left:50%;top:7px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#fff6}
+.pawn.mine .b{outline:3px solid #fff;outline-offset:2px}
+.pawn.hop .b{animation:hop .3s ease-out}
+@keyframes hop{45%{transform:translateY(-16px) scale(1.06,.94)}100%{transform:none}}
+.pawn.fall .b{animation:fall .9s ease-in forwards}
+@keyframes fall{25%{transform:translateY(-10px) rotate(-20deg)}100%{transform:translateY(60px) rotate(320deg) scale(.08);opacity:0}}
 .pawn[hidden]{display:none}
 .ghost{position:absolute;width:34px;height:34px;transform:translate(-50%,-50%);border-radius:50%;border:3px dashed var(--c);display:grid;place-items:center;font:400 13px "Dela Gothic One",sans-serif;color:var(--ink);background:#0006;animation:pulse 1s ease-in-out infinite alternate;z-index:2}
 @keyframes pulse{to{transform:translate(-50%,-50%) scale(1.15)}}
+.stage{position:absolute;inset:0;z-index:6;display:grid;place-items:center;pointer-events:none}
+.stage[hidden]{display:none}
+.stage .pane{display:grid;justify-items:center;gap:10px;padding:18px 24px;border-radius:24px;background:#061314e6;box-shadow:0 18px 50px #000c;min-width:190px;max-width:86%;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+.cw{position:relative;width:112px;height:104px;display:grid;place-items:end center}
+.cw .die{margin-bottom:6px}
+.cup{position:absolute;left:50%;bottom:0;width:96px;height:100px;margin-left:-48px;border-radius:26px 26px 36px 36px/20px 20px 44px 44px;background:linear-gradient(90deg,#141414,#3c3c3c 42%,#101010);box-shadow:inset 0 -9px 0 #000,0 9px 0 #0009;display:grid;place-items:center;font:400 34px "Dela Gothic One",sans-serif;color:#fff3;transition:transform .55s cubic-bezier(.3,1.3,.5,1),opacity .45s;z-index:2}
+.cup::after{content:"?"}
+.cup.shake{animation:cupshake .42s ease-in-out infinite}
+@keyframes cupshake{25%{transform:rotate(-10deg) translateX(-7px)}75%{transform:rotate(10deg) translateX(7px)}}
+.cup.lift{transform:translate(90px,-50px) rotate(40deg);opacity:0}
+.die.big{width:66px;height:66px;border-radius:14px;padding:9px;box-shadow:0 6px 0 #0007}
+.die.big .x{font-size:40px}
+.die.tumble{animation:tumble .16s linear infinite}
+@keyframes tumble{50%{transform:rotate(28deg) translateY(-8px)}}
+.die.land{animation:land .5s cubic-bezier(.3,1.7,.5,1)}
+@keyframes land{0%{transform:scale(.5) rotate(-40deg)}100%{transform:none}}
+.cap{font-weight:800;font-size:15px;text-align:center;line-height:1.4}
+.cap small{display:block;font-weight:500;font-size:12px;color:var(--mute)}
+.stamp{font:400 clamp(32px,8vw,48px)/1 "Dela Gothic One",sans-serif;color:var(--sc,var(--acc));transform:rotate(-8deg);text-shadow:0 3px 0 #0009;animation:stamp .42s cubic-bezier(.3,1.6,.5,1)}
+@keyframes stamp{0%{transform:scale(2.8) rotate(-8deg);opacity:0}100%{transform:scale(1) rotate(-8deg);opacity:1}}
+.bigsay{font:400 clamp(44px,11vw,68px)/1 "Dela Gothic One",sans-serif}
+.ver{font-size:12px;color:var(--ok)}
 .toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;width:min(86%,320px);background:#0b1d1ef2;border:3px solid var(--tc,var(--ink));border-radius:20px;padding:16px;text-align:center;box-shadow:0 18px 50px #000c;animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
 .toast[hidden]{display:none}
 .toast .big{font:400 clamp(34px,8vw,48px)/1 "Dela Gothic One",sans-serif;color:var(--tc)}
@@ -104,6 +127,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .msg{flex:1}
 .msg .h{font-weight:800;font-size:17px;line-height:1.3}
 .msg .s{font-size:13px;color:var(--mute)}
+.hd{font:400 21px/1.25 "Dela Gothic One",sans-serif}
+.dock .sub{margin:0;font-size:13px;color:var(--mute)}
+.dock .sub:empty{display:none}
+.btn.big{min-height:64px;font-size:20px}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:8px}
 .btn{position:relative;overflow:hidden;min-height:54px;border-radius:14px;background:#244e4b;font-weight:800;font-size:18px;box-shadow:0 4px 0 #0c2120;transition:transform .08s}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #0c2120}
@@ -189,11 +216,12 @@ const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n
 const mkSalt=()=>Array.from({length:12},()=>'abcdefghijkmnpqrstuvwxyz23456789'[rnd(32)]).join('');
 function seal(s){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(4294967296*(2097151&h2)+(h1>>>0)).toString(36)}
 const clone=o=>JSON.parse(JSON.stringify(o));
-const dieHTML=(f,sm)=>`<div class="die${f?'':' xx'}${sm?' sm':''}">${f?Array.from({length:9},(_,i)=>`<span class="${PIPS[f].includes(i)?'p':''}"></span>`).join(''):'<b class="x">✕</b>'}</div>`;
+const dieHTML=(f,sm,cls)=>`<div class="die${f?'':' xx'}${sm?' sm':''}${cls?' '+cls:''}">${f?Array.from({length:9},(_,i)=>`<span class="${PIPS[f].includes(i)?'p':''}"></span>`).join(''):'<b class="x">✕</b>'}</div>`;
 
 let db=null,uid=null,code=null,G=null,gref=null,unG=null,unS=null,seats=[],canWrite=true;
 let solo=false,soloN=3,cpuRolls={},cpuPlanned=-1,cpuThought=-1;
 let myRolls={},reveals={},unR=null,revealed=-1;
+let stageKey='',lastAnim=-1,rolling=false;
 let myRoll=null,trusted=-1,doubted=-1,armed=-1,closing=-1,nextArmed=-1,restoreTried=-1,boardKey='',prev={},pawnEl={},shownResult=-1,busy=false;
 
 const board=$('#board'),dock=$('#dock');
@@ -207,32 +235,39 @@ function buildBoard(ps){
   for(let k=1;k<=N;k++){const t=(R-1-k)*H;s+=`<div class="plank" style="top:${t+H*.18}%;height:${H*.64}%;transform:rotate(${(k%3-1)*.7}deg)"></div><span class="num" style="top:${t+H/2}%">${k}</span>`}
   const L=Math.max(ps.length,1);
   s+='<div class="lanes" id="lanes">'+ps.map((p,i)=>`<div class="lane${p.uid===uid?' mine':''}" style="--c:${COLORS[p.col]};left:${i/L*100}%;width:${100/L}%"></div>`).join('')+'</div>';
-  s+='<div class="toast" id="toast" hidden></div>';
+  s+='<div class="stage" id="stage" hidden></div>';
   board.innerHTML=s;
   pawnEl={};
   const lanes=$('#lanes');
-  ps.forEach((p,i)=>{const e=document.createElement('div');e.className='pawn'+(p.uid===uid?' mine':'');e.style.setProperty('--c',COLORS[p.col]);e.style.left=((i+.5)/L*100)+'%';lanes.appendChild(e);pawnEl[p.uid]=e});
+  ps.forEach((p,i)=>{const e=document.createElement('div');e.className='pawn'+(p.uid===uid?' mine':'');e.innerHTML='<i class="b"></i>';e.style.setProperty('--c',COLORS[p.col]);e.style.left=((i+.5)/L*100)+'%';lanes.appendChild(e);pawnEl[p.uid]=e});
 }
 const topOf=pos=>(R-1-pos+.5)*H;
 function setPos(e,pos,instant){
   if(instant)e.style.transition='none';
-  e.hidden=pos==null;
+  e.hidden=pos==null;e.classList.remove('hop');
   if(pos!=null)e.style.top=topOf(pos)+'%';
   if(instant){void e.offsetWidth;e.style.transition=''}
 }
+async function walk(e,a,b){for(let k=a+1;k<=b;k++){e.style.top=topOf(k)+'%';e.classList.remove('hop');void e.offsetWidth;e.classList.add('hop');await sleep(300)}e.classList.remove('hop')}
 const queue=(e,fn)=>{e._q=(e._q||Promise.resolve()).then(fn).catch(()=>{})};
 function syncBoard(){
   const ps=G?.players||[];
   const key=ps.map(p=>p.uid).join(',')+'|'+uid;
-  if(key!==boardKey){boardKey=key;buildBoard(ps);prev={}}
+  if(key!==boardKey){boardKey=key;buildBoard(ps);prev={};stageKey=''}
+  const rs=G?.result,fresh=rs&&rs.kind!=='pass'&&rs.turnNo===G.turnNo&&lastAnim!==rs.turnNo;
+  if(rs&&rs.turnNo===G.turnNo)lastAnim=rs.turnNo;
+  const wait=fresh?3600:0;
   const anyFall=ps.some(p=>prev[p.uid]&&p.fallen>prev[p.uid].fallen);
   for(const p of ps){
     const e=pawnEl[p.uid],o=prev[p.uid];if(!e)continue;
     prev[p.uid]={pos:p.pos,fallen:p.fallen,pod:p.pod.length};
     if(!o){setPos(e,p.pos,true);continue}
-    if(p.fallen>o.fallen)queue(e,async()=>{e.classList.add('fall');await sleep(900);e.style.transition='none';e.classList.remove('fall');setPos(e,p.pos,true)});
-    else if(p.pod.length>o.pod)queue(e,async()=>{if(anyFall)await sleep(900);setPos(e,N+1);await sleep(750);setPos(e,p.pos,true)});
-    else if(p.pos!==o.pos)queue(e,async()=>{if(anyFall)await sleep(900);setPos(e,p.pos)});
+    if(p.fallen>o.fallen)queue(e,async()=>{await sleep(wait);e.classList.add('fall');await sleep(950);e.classList.remove('fall');setPos(e,p.pos,true)});
+    else if(p.pod.length>o.pod)queue(e,async()=>{await sleep(wait+(anyFall?900:0));await walk(e,o.pos??0,N+1);await sleep(650);setPos(e,p.pos,true)});
+    else if(p.pos!==o.pos){
+      if(o.pos!=null&&p.pos!=null&&p.pos>o.pos)queue(e,async()=>{await sleep(wait+(anyFall?900:0));await walk(e,o.pos,p.pos)});
+      else setPos(e,p.pos,true);
+    }
   }
   const sl=[];for(let k=1;k<=PODIUM;k++){const o=ps.find(p=>p.pod.includes(k));sl.push(`<span class="slot${o?' f':''}" style="${o?'background:'+COLORS[o.col]:''}">${k}</span>`)}
   const se=$('#slots');if(se)se.innerHTML=sl.join('');
@@ -241,23 +276,56 @@ function syncBoard(){
     const r=ps[G.turn],i=G.turn;
     if(r&&r.pos!=null){const g=document.createElement('div');g.className='ghost';g.style.setProperty('--c',COLORS[r.col]);g.style.left=`calc(18% + ${(i+.5)/ps.length}*64%)`;g.style.top=topOf(Math.min(r.pos+G.n,N+1))+'%';g.textContent='+'+G.n;board.appendChild(g)}
   }
-  syncToast();
+  syncStage();
 }
 function nameOf(u){return G?.players.find(p=>p.uid===u)?.name||'だれか'}
-function syncToast(){
-  const t=$('#toast');if(!t)return;
-  const r=G?.result;
-  if(!G||!r||!['result','over'].includes(G.phase)||r.kind==='pass'||r.turnNo!==G.turnNo){t.hidden=true;return}
-  if(shownResult===r.turnNo&&!t.hidden)return;
-  shownResult=r.turnNo;
-  const lie=r.kind==='lie',ok=seal(r.face+':'+r.salt)===r.commit;
-  const loser=lie?r.roller:r.ch;
-  t.style.setProperty('--tc',lie?'var(--acc)':'var(--ok)');
-  t.innerHTML=`<div class="big">${lie?'ウソ！':'ほんとう！'}</div>
-   <div class="line">「${r.n}」と言って、中身は <span class="mini">${dieHTML(r.face,1)}</span></div>
-   <div class="line">${esc(nameOf(loser))}の${r.lostPod?'表彰台の駒が消えた':'駒が谷へ落ちる'}</div>
-   <div class="ver">${ok?'✔ 目は宣言の前に封印済み（改ざんなし）':'⚠ 封印と一致しません'}</div>`;
-  t.hidden=false;
+const stageEl=()=>$('#stage');
+function stageHTML(inner){const s=stageEl();if(!s)return;s.innerHTML=`<div class="pane">${inner}</div>`;s.hidden=false}
+function stageOff(){const s=stageEl();if(s){s.hidden=true;s.innerHTML=''}}
+const cupHTML=cls=>`<div class="cw"><div id="sdie"></div><div class="cup ${cls||''}" id="cup"></div></div>`;
+function myDieCap(f){return f?`出目は ${f}<small>あなたにだけ見えています</small>`:'✕！<small>ウソをつくしかない</small>'}
+async function rollAnim(face){
+  stageKey='rolling';
+  stageHTML(cupHTML('shake')+'<div class="cap">シャカシャカ…</div>');
+  await sleep(1000);
+  const cup=$('#cup'),sd=$('#sdie');if(!cup||!sd)return;
+  cup.classList.remove('shake');cup.classList.add('lift');
+  for(let i=0;i<7;i++){sd.innerHTML=dieHTML(FACES[rnd(6)],0,'big tumble');await sleep(85)}
+  sd.innerHTML=dieHTML(face,0,'big land');
+  const c=$('.stage .cap');if(c)c.innerHTML=myDieCap(face);
+  await sleep(450);
+}
+async function revealAnim(rs,key,quick){
+  const lie=rs.kind==='lie',ok=seal(rs.face+':'+rs.salt)===rs.commit,loser=nameOf(lie?rs.roller:rs.ch);
+  if(!quick)stageHTML('<div class="stamp">ダウト！</div>'+cupHTML('shake')+`<div class="cap">${esc(nameOf(rs.ch))}が疑った</div>`);
+  await sleep(quick?500:1100);if(stageKey!==key)return;
+  const cup=$('#cup'),sd=$('#sdie'),c=$('.stage .cap');
+  if(c)c.textContent='オープン！';
+  if(cup){cup.classList.remove('shake');cup.classList.add('lift')}
+  if(sd)sd.innerHTML=dieHTML(rs.face,0,'big land');
+  await sleep(900);if(stageKey!==key)return;
+  stageHTML(`<div class="stamp" style="--sc:${lie?'var(--acc)':'var(--ok)'}">${lie?'ウソ！':'ほんとう！'}</div><div class="cw">${dieHTML(rs.face,0,'big')}</div><div class="cap">「${rs.n}」と言って、目は${rs.face||'✕'}<small>${esc(loser)}の${rs.lostPod?'表彰台の駒が1つ消える':'駒が谷へ落ちる'}</small></div><div class="ver">${ok?'✔ 封印と一致（すり替えなし）':'⚠ 封印と一致しません'}</div>`);
+  await sleep(1500);if(stageKey===key)stageOff();
+}
+function syncStage(){
+  if(!G||!stageEl()||rolling)return;
+  const r=roller(),tn=G.turnNo,ph=G.phase,isR=r&&r.uid===uid,dbt=G.doubt&&G.doubt.turnNo===tn;
+  const key=ph+':'+tn+(ph==='announced'&&dbt?':d':'');
+  if(key===stageKey)return;
+  const prevKey=stageKey;stageKey=key;
+  if(ph==='roll'){
+    if(isR&&myRoll&&myRoll.turnNo===tn)stageHTML(`<div class="cw">${dieHTML(myRoll.face,0,'big')}</div><div class="cap">${myDieCap(myRoll.face)}</div>`);
+    else if(isR)stageOff();
+    else stageHTML(cupHTML('shake')+`<div class="cap">${esc(r.name)}が箱をふっています</div>`);
+  }else if(ph==='announced'){
+    if(dbt)stageHTML('<div class="stamp">ダウト！</div>'+cupHTML('shake')+`<div class="cap">${esc(nameOf(G.doubt.uid))}が疑った</div>`);
+    else{stageHTML(`<div class="cap">${esc(r.name)}の宣言</div><div class="bigsay">「${G.n}」</div>`);setTimeout(()=>{if(stageKey===key)stageOff()},1400)}
+  }else if(ph==='result'||ph==='over'){
+    const rs=G.result;
+    if(rs&&rs.turnNo===tn&&rs.kind!=='pass')revealAnim(rs,key,prevKey==='announced:'+tn+':d');
+    else if(rs&&rs.turnNo===tn){stageHTML(`<div class="cap">誰も疑わなかった</div><div class="bigsay">+${rs.n}</div>`);setTimeout(()=>{if(stageKey===key)stageOff()},1300)}
+    else stageOff();
+  }else stageOff();
 }
 
 /* ---------- プレイヤー帯 ---------- */
@@ -267,7 +335,7 @@ function renderChips(){
     const pts=p.pod.reduce((a,b)=>a+b,0),now=G.phase!=='over'&&i===G.turn&&G.phase!=='lobby';
     const cups=[0,1,2].map(k=>`<i class="${k<p.pod.length?'f':''}"></i>`).join('');
     const bub=now&&G.phase==='announced'?`<span class="bubble">「${G.n}」</span>`:'';
-    return `<li class="chip${now?' now':''}" style="--c:${COLORS[p.col]}"><span class="dot"></span><span class="nm">${esc(p.name)}${p.uid===uid?'<span class="you">あなた</span>':''}</span><span class="pts">${pts}</span><span class="sub"><span class="cups">${cups}</span>控え${p.res}</span>${bub}</li>`}).join('');
+    return `<li class="chip${now?' now':''}${p.uid===uid?' me':''}" style="--c:${COLORS[p.col]}" title="${pts}点・控え${p.res}"><span class="dot"></span><span class="nm">${esc(p.name)}</span><span class="cups">${cups}</span>${bub}</li>`}).join('');
 }
 
 /* ---------- 操作台 ---------- */
@@ -278,42 +346,39 @@ function boxHTML(face,cls){return `<div class="box ${cls||''}" id="box">${face!=
 function status(box,h,s){return `<div class="status">${box}<div class="msg"><div class="h">${h}</div>${s?`<div class="s">${s}</div>`:''}</div></div>`}
 function renderDock(){
   if(!G||G.phase==='lobby'){dock.innerHTML='';return}
-  const m=me(),r=roller(),isR=r&&r.uid===uid,rn=esc(r?.name);
-  const last=esc((G.log||[])[0]||'');
+  const m=me(),r=roller(),isR=r&&r.uid===uid,rn=esc(r?.name),tn=G.turnNo;
+  const head=(t,s)=>`<div class="hd">${t}</div>${s?`<p class="sub">${s}</p>`:''}`;
   let h='';
   if(G.phase==='over'){
     const ws=G.winners||[],iwin=ws.includes(uid);
-    h=status(boxHTML(),iwin?'あなたの勝ち！':`${esc(ws.map(nameOf).join('と'))}の勝ち`,esc(G.why||''));
-    h+=G.host===uid?`<button class="btn hot" data-a="again">${solo?'もう一度':'同じメンバーでもう一度'}</button>`:'<p class="note">ホストが次のゲームを始めるのを待っています</p>';
+    h=head(iwin?'あなたの勝ち！':`${esc(ws.map(nameOf).join('と'))}の勝ち`,esc(G.why||''));
+    h+=G.host===uid?`<button class="btn hot" data-a="again">${solo?'もう一度':'同じメンバーでもう一度'}</button>`:'<p class="sub">ホストが次のゲームを始めるのを待っています</p>';
     h+='<button class="btn wood" data-a="hist">ウソの履歴を見る</button>';
     h+=`<button class="btn" data-a="leave">${solo?'ホームに戻る':'部屋を出る'}</button>`;
   }else if(G.phase==='roll'){
-    if(isR&&myRoll&&myRoll.turnNo===G.turnNo){
+    if(isR&&rolling)h=head('シャカシャカ…');
+    else if(isR&&myRoll&&myRoll.turnNo===tn){
       const f=myRoll.face,dist=N+1-r.pos;
-      h=status(boxHTML(f),f?`出目は ${f}。いくつと言う？`:'✕だ。ウソをつくしかない！',dist<=4?`${dist}以上なら表彰台に届く`:'本当の数より大きく言えば、ばれなきゃ得');
+      h=head('いくつと言う？',f?(dist<=4?`${dist}以上なら表彰台に届く`:''):'✕なのでウソをつくしかない');
       h+=`<div class="row">${[1,2,3,4].map(k=>`<button class="btn${k===f?' wood':''}" data-a="say" data-n="${k}">${k}<span class="tag">${k===f?'本当':'ウソ'}</span></button>`).join('')}</div>`;
-    }else if(isR){
-      h=status(boxHTML(undefined,''),'あなたの番！','箱をふると、サイコロの目があなたにだけ見える');
-      h+='<button class="btn wood" data-a="shake">箱をふる</button>';
-    }else h=status(boxHTML(undefined,'idle'),`${rn}が箱をふっている…`,'宣言されたら、ウソか本当か見極めよう');
+    }else if(isR){h=head('あなたの番');h+='<button class="btn wood big" data-a="shake">箱をふる</button>'}
+    else h=head(`${rn}の番`,'宣言を待っています');
   }else if(G.phase==='announced'){
-    const think=G.players.filter(p=>p.uid!==r.uid&&canDoubt(p)&&(G.trusts||{})[p.uid]!==G.turnNo);
+    const think=G.players.filter(p=>p.uid!==r.uid&&canDoubt(p)&&(G.trusts||{})[p.uid]!==tn);
     const cd=think.length?`<div class="waits"><span>考え中</span>${think.map(p=>`<b style="--c:${COLORS[p.col]}"><i></i>${esc(p.name)}</b>`).join('')}</div>`:'';
     const force=isR&&!solo?'<button class="skip" data-a="force" data-force hidden>待たずに進める（全員「信じる」扱い）</button>':'';
-    if(isR&&G.doubt&&G.doubt.turnNo===G.turnNo)h=status(boxHTML(myRoll?.turnNo===G.turnNo?myRoll.face:undefined,'shake'),`${esc(nameOf(G.doubt.uid))}「ダウト！」`,'箱を開けます…');
-    else if(isR)h=status(boxHTML(myRoll?.turnNo===G.turnNo?myRoll.face:undefined),`「${G.n}」と宣言した`,'みんなが「信じる」か「ダウト」を選ぶのを待っています')+cd+force;
-    else if(G.doubt&&G.doubt.turnNo===G.turnNo||doubted===G.turnNo)h=status(boxHTML(undefined,'shake'),`${esc(nameOf(G.doubt?.uid||uid))}「ダウト！」`,'箱を開けます…');
-    else if(m&&canDoubt(m)&&trusted!==G.turnNo){
-      const risk=m.pos==null?'外れたら表彰台の駒を1つ失う':'外れたらあなたの駒が谷へ落ちる';
-      h=status(boxHTML(),`${rn}は「${G.n}」と言った`,`ウソなら${rn}の駒が落ちて、あなたが${G.n}進む。${risk}`);
-      h+=`<div class="row"><button class="btn" data-a="trust">信じる</button><button class="btn hot" data-a="doubt">ダウト！</button></div>`+cd;
-    }else h=status(boxHTML(),`${rn}は「${G.n}」と言った`,trusted===G.turnNo?'信じることにした。ほかの人の反応待ち…':'様子を見ています…')+cd;
+    if(G.doubt&&G.doubt.turnNo===tn||doubted===tn)h=head(`${esc(nameOf(G.doubt?.uid||uid))}がダウト！`,'箱を開けます…');
+    else if(isR)h=head(`「${G.n}」と宣言した`,'みんなの判断を待っています')+cd+force;
+    else if(m&&canDoubt(m)&&trusted!==tn){
+      h=head(`${rn}「${G.n}」`,m.pos==null?'外れたら表彰台の駒を1つ失う':'外れたら自分の駒が落ちる');
+      h+='<div class="row"><button class="btn" data-a="trust">信じる</button><button class="btn hot" data-a="doubt">ダウト！</button></div>'+cd;
+    }else h=head(`${rn}「${G.n}」`,trusted===tn?'信じた。ほかの人を待っています':'様子を見ています')+cd;
   }else if(G.phase==='result'){
     const rs=G.result||{};
-    h=status(boxHTML(rs.kind==='pass'?undefined:rs.face),rs.kind==='pass'?`誰も疑わず、${rn}が ${rs.n} 進んだ`:last,rs.kind==='pass'?'本当だったかどうかは、本人しか知らない':'次の手番へ…');
+    h=head(rs.kind==='pass'?`${rn}が${rs.n}マス進む`:rs.kind==='lie'?'ウソがバレた！':'本当だった！');
   }
-  if(G.phase!=='over'&&!m)h+='<p class="note">観戦中（このゲームには参加していません）</p>';
-  if(G.phase!=='over')h+=`<p class="note" data-last>${last}</p><button class="skip" data-a="skip" data-skip hidden>止まっている手番を飛ばす</button>`;
+  if(G.phase!=='over'&&!m)h+='<p class="sub">観戦中</p>';
+  if(G.phase!=='over')h+='<p class="sub" data-last></p><button class="skip" data-a="skip" data-skip hidden>止まっている手番を飛ばす</button>';
   dock.innerHTML=h;
   tick();
 }
@@ -351,13 +416,13 @@ function endCheck(s){
 }
 async function save(s){s.ts=Date.now();if(solo){const ns=clone(s);setTimeout(()=>{if(solo)applyState(ns)},0);return}try{await gref.set(s)}catch(e){flash('保存できませんでした。通信を確認してね')}}
 async function shake(){
-  if(busy)return;busy=true;
-  const b=$('#box');b?.classList.add('shake');
+  if(busy)return;busy=true;rolling=true;renderDock();
   const tn=G.turnNo;
   myRoll={code,turnNo:tn,face:FACES[rnd(6)],salt:mkSalt()};
   myRolls[tn]=[myRoll.face,myRoll.salt];if(!solo)ls.set('tdRolls-'+code,JSON.stringify(myRolls));
-  if(!solo)try{await db.doc(`data/users/${uid}/roll`).set(myRoll)}catch(e){}
-  await sleep(550);busy=false;renderDock();
+  if(!solo)db.doc(`data/users/${uid}/roll`).set(myRoll).catch(()=>{});
+  await rollAnim(myRoll.face);
+  rolling=false;busy=false;stageKey='roll:'+tn;renderDock();
 }
 async function announce(n){
   if(busy||!myRoll||myRoll.turnNo!==G.turnNo||G.phase!=='roll')return;busy=true;
@@ -426,7 +491,7 @@ function drive(){
     if(G.doubt&&G.doubt.turnNo===tn)closeDoubt();
     else if(others.every(p=>(G.trusts||{})[p.uid]===tn))closeDoubt();
   }
-  if(G.phase==='result'&&nextArmed!==tn){nextArmed=tn;setTimeout(()=>nextTurn(tn),RESULT_MS)}
+  if(G.phase==='result'&&nextArmed!==tn){nextArmed=tn;const rs=G.result;setTimeout(()=>nextTurn(tn),rs&&rs.kind!=='pass'?7200:1500+(rs?.n||1)*300+900)}
 }
 
 /* ---------- CPU（ひとりで練習） ---------- */
@@ -463,7 +528,7 @@ function cpuAct(r,tn){
 function startSolo(n){
   unG?.();unS?.();unG=unS=null;code=null;solo=true;soloN=n;uid=uid||'me';
   const nm=myName()||'あなた';ls.set('tdName',nm==='あなた'?null:nm);
-  myRoll=null;cpuRolls={};trusted=doubted=armed=closing=nextArmed=restoreTried=cpuPlanned=cpuThought=shownResult=-1;boardKey='';prev={};
+  myRoll=null;cpuRolls={};trusted=doubted=armed=closing=nextArmed=restoreTried=cpuPlanned=cpuThought=shownResult=lastAnim=-1;stageKey='';rolling=false;boardKey='';prev={};
   const base={pos:0,res:PAWNS-1,pod:[],fallen:0,lies:0};
   const players=[{uid,name:nm,col:0,...clone(base)},...CPU.slice(0,n).map((c,i)=>({uid:'cpu'+i,name:c.name,cpu:true,bluff:c.bluff,doubt:c.doubt,col:i+1,...clone(base)}))];
   $('#roomPill').hidden=false;$('#roomLbl').textContent='CPU対戦';$('#roomCode').textContent=n+'人';
