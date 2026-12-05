@@ -243,7 +243,7 @@ let solo=false,soloN=3,cpuRolls={},cpuPlanned=-1,cpuThought=-1;
 let myRolls={},reveals={},unR=null,revealed=-1;
 let stageKey='',lastAnim=-1,rolling=false;
 let myRoll=null,trusted=-1,doubted=-1,armed=-1,closing=-1,nextArmed=-1,restoreTried=-1,boardKey='',prev={},pawnEl={},shownResult=-1,busy=false;
-let backupArmed=-1;
+let backupArmed=-1,closingAt=0;const BACKUP_MS=2500,closeSeen={};
 
 const board=$('#board'),dock=$('#dock');
 
@@ -421,6 +421,8 @@ function tick(){
   document.querySelectorAll('[data-skip]').forEach(e=>e.hidden=!st);
 }
 setInterval(tick,200);
+setInterval(()=>{if(G&&!solo&&['announced','result'].includes(G.phase))drive()},1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G){backupArmed=nextArmed=-1;drive()}});
 
 /* ---------- ゲーム進行（手番の人の画面が進める） ---------- */
 function addLog(s,t){return [t,...(s.log||[])].slice(0,6)}
@@ -465,7 +467,7 @@ async function doubt(){
   busy=false;
 }
 async function closeDoubt(){
-  const tn=G.turnNo;if(closing===tn||G.phase!=='announced')return;closing=tn;
+  const tn=G.turnNo;if(G.phase!=='announced'||closing===tn&&Date.now()-closingAt<5000)return;closing=tn;closingAt=Date.now();
   if(solo)return resolve(G.doubt&&G.doubt.turnNo===tn?G.doubt.uid:null,tn);
   let who=null;
   for(let i=0;i<3;i++){
@@ -474,22 +476,32 @@ async function closeDoubt(){
   }
   await resolve(who,tn);
 }
+/* 判定：サイコロを振った人の画面が基本。止まっていたら、ほかの人の画面が代わりに判定する
+   （ダウトされたときだけ、振った人のサイコロの目を読めるようにルールで許可している） */
 async function resolve(dUid,tn){
   if(!G||G.turnNo!==tn||G.phase!=='announced')return;
-  let roll=roller().cpu?cpuRolls[tn]:myRoll&&myRoll.turnNo===tn?myRoll:null;
-  if(!roll&&!solo){try{const d=await db.doc(`data/users/${uid}/roll`).get();const v=d.exists&&d.data();if(v&&v.code===code&&v.turnNo===tn)roll=v}catch(e){}}
+  const rl=roller();
+  let roll=rl.cpu?cpuRolls[tn]:myRoll&&myRoll.turnNo===tn?myRoll:null;
+  if(!roll&&!solo&&dUid){try{const d=await db.doc(`data/users/${rl.uid}/roll`).get();const v=d.exists&&d.data();if(v&&v.code===code&&v.turnNo===tn)roll=v}catch(e){}}
+  if(!roll&&dUid){closing=-1;return}
   roll=roll||{face:0,salt:''};
-  const s=clone(G),r=s.players[s.turn],n=s.n,ch=s.players.find(p=>p.uid===dUid);
-  if(!ch){adv(s,r,n);s.result={kind:'pass',n,turnNo:tn};s.log=addLog(s,`誰も疑わず ${r.name}が${n}進んだ`)}
-  else{
-    const truth=roll.face===n;let lostPod;
-    if(truth){lostPod=knock(s,ch);adv(s,r,n)}else{r.lies++;lostPod=knock(s,r);adv(s,ch,n)}
-    s.result={kind:truth?'truth':'lie',n,face:roll.face,salt:roll.salt,commit:s.commit,roller:r.uid,ch:ch.uid,lostPod,turnNo:tn};
-    s.log=addLog(s,truth?`本当だった！ ${ch.name}の駒が落ちた`:`ウソだった！ ${r.name}の駒が落ちた`);
-  }
-  s.hist=[...(s.hist||[]),{t:tn,r:r.uid,n,c:s.commit,d:ch?ch.uid:null,k:s.result.kind,f:ch?roll.face:null}];
-  s.phase='result';endCheck(s);
-  await save(s);
+  const build=T=>{
+    const s=clone(T),r=s.players[s.turn],n=s.n,ch=s.players.find(p=>p.uid===dUid);
+    if(!ch){adv(s,r,n);s.result={kind:'pass',n,turnNo:tn};s.log=addLog(s,`誰も疑わず ${r.name}が${n}進んだ`)}
+    else{
+      const truth=roll.face===n;let lostPod;
+      if(truth){lostPod=knock(s,ch);adv(s,r,n)}else{r.lies++;lostPod=knock(s,r);adv(s,ch,n)}
+      s.result={kind:truth?'truth':'lie',n,face:roll.face,salt:roll.salt,commit:s.commit,roller:r.uid,ch:ch.uid,lostPod,turnNo:tn};
+      s.log=addLog(s,truth?`本当だった！ ${ch.name}の駒が落ちた`:`ウソだった！ ${r.name}の駒が落ちた`);
+    }
+    s.hist=[...(s.hist||[]),{t:tn,r:r.uid,n,c:s.commit,d:ch?ch.uid:null,k:s.result.kind,f:ch?roll.face:null}];
+    s.phase='result';endCheck(s);return s;
+  };
+  if(solo)return save(build(G));
+  await saveIf(T=>T&&T.turnNo===tn&&T.phase==='announced'?build(T):null);
+}
+async function saveIf(fn){
+  try{return await db.tx(`games/${code}`,T=>{const s=fn(T);if(s)s.ts=Date.now();return s})}catch(e){flash('保存できませんでした。通信を確認してね');return false}
 }
 function nextState(s){
   const L=s.players.length;let t=s.turn;
@@ -497,17 +509,24 @@ function nextState(s){
   Object.assign(s,{turn:t,turnNo:s.turnNo+1,phase:'roll',n:null,commit:null,deadline:0,doubt:null});
   endCheck(s);return s;
 }
-async function nextTurn(tn){if(!G||G.turnNo!==tn||G.phase!=='result')return;await save(nextState(clone(G)))}
+async function nextTurn(tn){if(!G||G.turnNo!==tn||G.phase!=='result')return;if(solo)return save(nextState(clone(G)));await saveIf(T=>T&&T.turnNo===tn&&T.phase==='result'?nextState(clone(T)):null)}
 async function skipTurn(){
   if(!G||Date.now()-G.ts<STALL_MS)return;
-  const s=clone(G);s.log=addLog(s,`${roller().name}の番を飛ばした`);s.result=null;await save(nextState(s));
+  const tn=G.turnNo,ph=G.phase;
+  await saveIf(T=>{if(!T||T.turnNo!==tn||T.phase!==ph)return null;const s=clone(T);s.log=addLog(s,`${s.players[s.turn].name}の番を飛ばした`);s.result=null;return nextState(s)});
 }
 const nextDelay=rs=>rs&&rs.kind!=='pass'?4800:1200+(rs?.n||1)*300;
 function drive(){
   const r=roller();if(!G||!r)return;
   const tn=G.turnNo;
   if(!solo&&r.uid!==uid){
-    if(G.phase==='result'&&me()&&backupArmed!==tn){backupArmed=tn;setTimeout(()=>nextTurn(tn),nextDelay(G.result)+2500)}
+    if(!me())return;
+    if(G.phase==='result'&&backupArmed!==tn){backupArmed=tn;setTimeout(()=>nextTurn(tn),nextDelay(G.result)+BACKUP_MS)}
+    if(G.phase==='announced'){
+      const others=G.players.filter(p=>p.uid!==r.uid&&canDoubt(p));
+      const ready=G.doubt&&G.doubt.turnNo===tn||others.every(p=>(G.trusts||{})[p.uid]===tn);
+      if(ready){closeSeen[tn]=closeSeen[tn]||Date.now();if(Date.now()-closeSeen[tn]>=BACKUP_MS)closeDoubt();else setTimeout(drive,BACKUP_MS+50)}
+    }
     return;
   }
   if(solo)cpuAct(r,tn);
@@ -739,7 +758,8 @@ function makeDb(fs,f){
     onSnapshot:(cb,err)=>fs.onSnapshot(c,q=>cb({docs:q.docs.map(wrap)}),err)}};
   /* 最初に書いた人の値だけが残る（ダウトの早い者勝ち判定） */
   const claim=(path,val)=>fs.runTransaction(f,async t=>{const r=fs.doc(f,path),s=await t.get(r);if(s.exists())return s.data();t.set(r,val);return val});
-  return{doc:docRef,collection:colRef,claim};
+  const tx=(path,fn)=>fs.runTransaction(f,async t=>{const r=fs.doc(f,path),x=await t.get(r);const nv=fn(x.exists()?x.data():null);if(nv==null)return false;t.set(r,JSON.parse(JSON.stringify(nv)));return true});
+  return{doc:docRef,collection:colRef,claim,tx};
 }
 async function connect(){
   if(window.tdBackend)return window.tdBackend;
